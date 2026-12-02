@@ -1,0 +1,175 @@
+"""One call from a request to ranked plans (spec section 4, plan request flow). M4 core.
+
+plan_journey runs the whole pipeline on a Mesa model:
+  1. the Commuter sends CFPs and sub-CFPs, the service agents bid (plan_candidates)
+  2. the CSP hard constraints filter the candidates (done inside plan_candidates)
+  3. the rule engine evaluates every candidate (inside rank)
+  4. scoring ranks them and picks the diverse top plans and suggestions (rank)
+  5. plain-language explanations are built from the plan and its rule firings
+
+When no plan is feasible, the CSP supplies "what would change this" hints.
+Pure Python apart from the model it is given. The API step calls this function.
+"""
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional, Tuple
+
+import yaml
+
+from nexus.agents.commuter import Candidates
+from nexus.csp import Leg, Plan, Relaxation, Request, solve
+from nexus.fares import Fare
+from nexus.graph import Graph
+from nexus.hubs import DEFAULT_HUBS_PER_END
+from nexus.rules import RuleSet, Situation
+from nexus.scoring import Ranking, ScoredPlan, Suggestion, Weights, rank
+
+ROOT = Path(__file__).resolve().parent.parent
+LEG_NAMES = {
+    "walk": "Walk",
+    "bus": "Bus",
+    "metro": "Metro",
+    "auto": "Auto",
+    "bike_taxi": "Bike taxi",
+    "cab": "Cab",
+}
+RELAX_UNITS = {
+    "budget": "rupees more budget",
+    "walking": "minutes more walking",
+    "transfers": "more transfer(s)",
+    "time": "minutes more time",
+}
+
+
+def load_ruleset(path=None) -> RuleSet:
+    source = Path(path) if path else ROOT / "rules" / "rules.json"
+    return RuleSet.from_dict(json.loads(source.read_text(encoding="utf-8")))
+
+
+def load_weights(path=None) -> Weights:
+    source = Path(path) if path else ROOT / "config" / "weights.yaml"
+    return Weights.from_dict(yaml.safe_load(source.read_text(encoding="utf-8")))
+
+
+# ---- text -------------------------------------------------------------
+
+
+def format_fare(fare: Fare) -> str:
+    amount = f"Rs {fare.low:.0f}" if fare.low == fare.high else f"Rs {fare.low:.0f} to {fare.high:.0f}"
+    return amount + (" (Estimated)" if fare.estimated else "")
+
+
+def describe_leg(graph: Graph, leg: Leg) -> str:
+    route = f" {leg.route_id}" if leg.route_id else ""
+    return (
+        f"{LEG_NAMES[leg.mode]}{route} from {graph.node(leg.start_node).name} "
+        f"to {graph.node(leg.end_node).name} ({leg.minutes:.0f} min)"
+    )
+
+
+def describe_plan(graph: Graph, plan: Plan) -> str:
+    if not plan.legs:
+        return "Already at the destination"
+    return "; ".join(describe_leg(graph, leg) for leg in plan.legs)
+
+
+@dataclass(frozen=True)
+class Explanation:
+    position: int  # 1 = best
+    plan: Plan
+    lines: Tuple[str, ...]
+
+    @property
+    def text(self) -> str:
+        return "\n".join(self.lines)
+
+
+def explain_plan(graph: Graph, scored: ScoredPlan, position: int, weights) -> Explanation:
+    plan, ev = scored.plan, scored.evaluation
+    lines = [
+        f"Option {position}: {describe_plan(graph, plan)}.",
+        f"Total {plan.total_minutes:.0f} min, fare {format_fare(plan.fare)}, "
+        f"{plan.transfers} transfer(s), {plan.walk_minutes:.0f} min walking.",
+    ]
+    parts = sorted(
+        ((weights[term] * value, term) for term, value in scored.normalised.items()),
+        reverse=True,
+    )
+    penalties = [f"{term} ({amount:.2f})" for amount, term in parts if amount > 0][:2]
+    lines.append(
+        f"Score {scored.score:.3f} (lower is better). "
+        + (f"Largest penalty terms: {', '.join(penalties)}." if penalties else "No penalty terms.")
+    )
+    fired = [f"{rule_id} x{count}" for rule_id, count in sorted(ev.fired.items()) if count > 0]
+    if fired:
+        lines.append(f"Rules fired: {', '.join(fired)}.")
+    if ev.emitted:
+        lines.append(f"Flags: {', '.join(ev.emitted)}.")
+    return Explanation(position, plan, tuple(lines))
+
+
+def explain_suggestion(graph: Graph, suggestion: Suggestion) -> str:
+    text = f"Suggestion: {describe_plan(graph, suggestion.scored.plan)}."
+    text += f" Total {suggestion.scored.plan.total_minutes:.0f} min, fare {format_fare(suggestion.scored.plan.fare)}."
+    if suggestion.not_recommended:
+        text += " Not recommended"
+        text += f": {'; '.join(suggestion.reasons)}." if suggestion.reasons else "."
+    return text
+
+
+def explain_relaxation(graph: Graph, hint: Relaxation) -> str:
+    return (
+        f"What would change this: {hint.needed:.0f} {RELAX_UNITS[hint.constraint]} "
+        f"would make this possible: {describe_plan(graph, hint.plan)}."
+    )
+
+
+# ---- pipeline ---------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class JourneyPlan:
+    request: Request
+    candidates: Candidates
+    ranking: Ranking
+    explanations: Tuple[Explanation, ...]  # one per top plan, same order
+    suggestion_notes: Tuple[str, ...]
+    relaxations: Tuple[Relaxation, ...]  # only when no plan is feasible
+    relaxation_notes: Tuple[str, ...]
+    message_count: int  # messages the planning call added to the log
+
+    @property
+    def top_plans(self) -> Tuple[Plan, ...]:
+        return tuple(scored.plan for scored in self.ranking.top)
+
+
+def plan_journey(
+    model,
+    request: Request,
+    situation: Situation,
+    ruleset: RuleSet,
+    weights: Weights,
+    top_n: int = 3,
+    hubs_per_end: int = DEFAULT_HUBS_PER_END,
+) -> JourneyPlan:
+    graph = model.ctx.graph
+    candidates = model.commuter.plan_candidates(request, hubs_per_end)
+    ranking = rank(candidates.plans, ruleset, situation, weights, top_n)
+    relaxations: Tuple[Relaxation, ...] = ()
+    if not candidates.plans:
+        relaxations = solve(model.ctx, request).relaxations
+    return JourneyPlan(
+        request=request,
+        candidates=candidates,
+        ranking=ranking,
+        explanations=tuple(
+            explain_plan(graph, scored, i, ranking.weights)
+            for i, scored in enumerate(ranking.top, start=1)
+        ),
+        suggestion_notes=tuple(explain_suggestion(graph, s) for s in ranking.suggestions),
+        relaxations=relaxations,
+        relaxation_notes=tuple(explain_relaxation(graph, hint) for hint in relaxations),
+        message_count=candidates.messages,
+    )
