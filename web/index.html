@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS-Mobility</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; font-size: 14px; color: #1d2330; }
+  header { height: 52px; padding: 0 16px; display: flex; align-items: center; gap: 12px;
+           background: #1d2330; color: #fff; }
+  header h1 { font-size: 18px; margin: 0; }
+  header span { opacity: .7; }
+  main { display: grid; grid-template-columns: 440px 1fr; height: calc(100vh - 52px); }
+  #panel { overflow-y: auto; padding: 12px 14px; border-right: 1px solid #d8dce5; }
+  #map { height: 100%; }
+  fieldset { border: 1px solid #d8dce5; border-radius: 8px; margin: 0 0 10px; padding: 8px 10px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+  label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #4a5568; }
+  input, select { font: inherit; padding: 5px 6px; border: 1px solid #c5cad6; border-radius: 6px; }
+  .modes { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .modes label { flex-direction: row; align-items: center; gap: 4px; }
+  button { font: inherit; padding: 8px 14px; border: 0; border-radius: 6px; cursor: pointer;
+           background: #2b6cb0; color: #fff; font-weight: 600; }
+  button:disabled { background: #b8bfcc; cursor: not-allowed; }
+  .banner { background: #fff7e0; border: 1px solid #f0d98a; border-radius: 6px; padding: 6px 8px;
+            font-size: 12px; margin: 10px 0; }
+  .card { border: 1px solid #d8dce5; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;
+          cursor: pointer; }
+  .card.selected { border-color: #2b6cb0; box-shadow: 0 0 0 2px #bcd5f2; }
+  .card h3 { margin: 0 0 4px; font-size: 14px; }
+  .chip { display: inline-block; padding: 1px 7px; border-radius: 10px; color: #fff; font-size: 11px;
+          margin-right: 4px; }
+  .card ul { margin: 6px 0; padding-left: 18px; }
+  .card pre { white-space: pre-wrap; font: inherit; font-size: 12px; background: #f4f6fa;
+              padding: 6px; border-radius: 6px; margin: 6px 0 0; }
+  .note { font-size: 12px; margin: 4px 0; }
+  .error { color: #b00020; }
+  .muted { color: #6b7385; font-size: 12px; }
+  @media (max-width: 800px) {
+    main { grid-template-columns: 1fr; grid-template-rows: auto 50vh; height: auto; }
+    #panel { border-right: 0; }
+  }
+</style>
+</head>
+<body>
+<header><h1>NEXUS-Mobility</h1><span>Multimodal route planner (demo on the toy graph)</span></header>
+<main>
+  <section id="panel">
+    <form id="form">
+      <fieldset>
+        <legend>Trip</legend>
+        <div class="row">
+          <label>From <select id="origin"></select></label>
+          <label>To <select id="destination"></select></label>
+        </div>
+        <div class="row">
+          <label>Depart <input id="depart" type="time" value="12:00"></label>
+          <label>Preference <select id="preset"></select></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Limits (blank = no limit)</legend>
+        <div class="row">
+          <label>Max budget (Rs) <input id="max_budget" type="number" min="0" step="1"></label>
+          <label>Max time (min) <input id="max_time_min" type="number" min="0" step="1"></label>
+        </div>
+        <div class="row">
+          <label>Max transfers <input id="max_transfers" type="number" min="0" step="1"></label>
+          <label>Walking limit (min) <input id="walk_limit_min" type="number" min="0" step="1"></label>
+        </div>
+        <div class="muted">Avoid these modes:</div>
+        <div class="modes" id="modes"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Conditions</legend>
+        <div class="row">
+          <label>Weather <select id="weather"></select></label>
+          <label>Traffic <span id="traffic_text">0.0</span>
+            <input id="traffic_level" type="range" min="0" max="1" step="0.1" value="0"></label>
+        </div>
+        <div class="row">
+          <label>Crowding <span id="crowding_text">0.0</span>
+            <input id="crowding_level" type="range" min="0" max="1" step="0.1" value="0"></label>
+          <label class="modes"><input id="dislikes_crowding" type="checkbox"> I dislike crowds</label>
+        </div>
+        <div class="row">
+          <label>Seed <input id="seed" type="number" min="0" step="1" value="0"></label>
+        </div>
+      </fieldset>
+      <button id="go" type="submit">Plan my journey</button>
+    </form>
+    <div id="status" class="muted"></div>
+    <div id="results"></div>
+    <fieldset style="margin-top:12px">
+      <legend>Journey simulation</legend>
+      <div class="muted">Rain, delay, closure and surge events arrive in milestone M5.</div>
+      <button disabled>Start</button> <button disabled>Rain</button>
+      <button disabled>Delay</button> <button disabled>Closure</button> <button disabled>Surge</button>
+    </fieldset>
+  </section>
+  <div id="map"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+const COLORS = { walk: '#6b7385', bus: '#2f855a', metro: '#6b46c1', auto: '#d69e2e',
+                 bike_taxi: '#dd6b20', cab: '#1a202c' };
+const NAMES = { walk: 'Walk', bus: 'Bus', metro: 'Metro', auto: 'Auto', bike_taxi: 'Bike taxi', cab: 'Cab' };
+
+const map = L.map('map').setView([12.93, 77.6], 12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+let planLayers = [];
+let places = [];
+
+function el(tag, props, ...kids) {
+  const node = document.createElement(tag);
+  Object.assign(node, props || {});
+  kids.forEach(k => node.append(k));
+  return node;
+}
+const $ = id => document.getElementById(id);
+
+function numOrNull(id) {
+  const v = $(id).value.trim();
+  return v === '' ? null : Number(v);
+}
+function minutesOf(t) {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+}
+function fillSelect(select, values, labelOf) {
+  values.forEach(v => select.append(el('option', { value: v.id ?? v, textContent: labelOf(v) })));
+}
+
+async function init() {
+  try {
+    const [options, placeData] = await Promise.all([
+      fetch('/options').then(r => r.json()), fetch('/places').then(r => r.json())]);
+    places = placeData.places;
+    fillSelect($('origin'), places, p => p.name);
+    fillSelect($('destination'), places, p => p.name);
+    if (places.length > 1) $('destination').value = places[places.length - 1].id;
+    fillSelect($('preset'), options.presets, v => v);
+    if (options.presets.includes('balanced')) $('preset').value = 'balanced';
+    fillSelect($('weather'), options.weather, v => v);
+    options.modes.forEach(m => $('modes').append(
+      el('label', {}, el('input', { type: 'checkbox', value: m }), NAMES[m] || m)));
+    places.forEach(p => L.circleMarker([p.lat, p.lon], { radius: 6, color: '#1d2330', fillOpacity: .9 })
+      .bindTooltip(p.name).addTo(map));
+    if (places.length) map.fitBounds(places.map(p => [p.lat, p.lon]), { padding: [40, 40] });
+  } catch (e) {
+    $('status').textContent = 'Could not load options or places.';
+    $('status').className = 'error';
+  }
+}
+
+function clearMap() {
+  planLayers.forEach(group => group.forEach(l => l.remove()));
+  planLayers = [];
+}
+
+function drawPlans(plans) {
+  clearMap();
+  plans.forEach(plan => {
+    let idx = 0;
+    const group = [];
+    plan.legs.forEach(leg => {
+      const n = leg.edge_ids.length;
+      const pts = plan.path.slice(idx, idx + n + 1);
+      idx += n;
+      const line = L.polyline(pts, { color: COLORS[leg.mode] || '#333', weight: 4, opacity: .5,
+                                     dashArray: leg.mode === 'walk' ? '4 6' : null }).addTo(map);
+      line.bindTooltip((NAMES[leg.mode] || leg.mode) + (leg.route_id ? ' ' + leg.route_id : ''));
+      group.push(line);
+    });
+    planLayers.push(group);
+  });
+}
+
+function selectPlan(index) {
+  planLayers.forEach((group, j) => group.forEach(line => {
+    line.setStyle({ weight: j === index ? 7 : 3, opacity: j === index ? .95 : .3 });
+    if (j === index) line.bringToFront();
+  }));
+  document.querySelectorAll('.card').forEach((card, j) => card.classList.toggle('selected', j === index));
+  const group = planLayers[index];
+  if (group && group.length) map.fitBounds(L.featureGroup(group).getBounds(), { padding: [40, 40] });
+}
+
+function planCard(plan, index) {
+  const chips = el('div', {});
+  plan.modes.forEach(m => chips.append(el('span', { className: 'chip', textContent: NAMES[m] || m,
+                                                    style: 'background:' + (COLORS[m] || '#333') })));
+  const legs = el('ul', {});
+  plan.legs.forEach(leg => legs.append(el('li', {
+    textContent: `${NAMES[leg.mode] || leg.mode}${leg.route_id ? ' ' + leg.route_id : ''}: ` +
+      `${leg.from.name} to ${leg.to.name}, ${leg.minutes.toFixed(0)} min, ${leg.fare.text}` })));
+  const card = el('div', { className: 'card' },
+    el('h3', { textContent: `Option ${plan.rank}: ${plan.total_minutes.toFixed(0)} min, ${plan.fare.text}` }),
+    chips, legs,
+    el('div', { className: 'muted',
+      textContent: `${plan.transfers} transfer(s), ${plan.walk_minutes.toFixed(0)} min walking` }),
+    el('pre', { textContent: plan.explanation }));
+  card.addEventListener('click', () => selectPlan(index));
+  return card;
+}
+
+function render(data) {
+  const box = $('results');
+  box.replaceChildren(el('div', { className: 'banner', textContent: data.banner }));
+  if (!data.plans.length) {
+    box.append(el('div', { className: 'note error', textContent: 'No feasible plan for these limits.' }));
+  }
+  data.plans.forEach((plan, i) => box.append(planCard(plan, i)));
+  data.suggestions.forEach(s => box.append(el('div', { className: 'note', textContent: s.note })));
+  data.what_would_change_this.forEach(h => box.append(el('div', { className: 'note', textContent: h.note })));
+  box.append(el('div', { className: 'muted',
+    textContent: `Agents exchanged ${data.message_count} messages in ${data.sub_cfps} CFP rounds; ` +
+                 `${data.considered} candidate plans were checked.` }));
+  drawPlans(data.plans);
+  if (data.plans.length) selectPlan(0);
+}
+
+$('form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const body = {
+    origin: $('origin').value, destination: $('destination').value,
+    depart_min: minutesOf($('depart').value), preset: $('preset').value, weather: $('weather').value,
+    traffic_level: Number($('traffic_level').value), crowding_level: Number($('crowding_level').value),
+    dislikes_crowding: $('dislikes_crowding').checked, seed: Number($('seed').value),
+    max_budget: numOrNull('max_budget'), max_time_min: numOrNull('max_time_min'),
+    max_transfers: numOrNull('max_transfers'), walk_limit_min: numOrNull('walk_limit_min'),
+    avoided_modes: [...document.querySelectorAll('#modes input:checked')].map(i => i.value),
+  };
+  $('go').disabled = true;
+  $('status').className = 'muted';
+  $('status').textContent = 'Planning...';
+  try {
+    const response = await fetch('/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify(body) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
+    $('status').textContent = '';
+    render(data);
+  } catch (e) {
+    $('status').className = 'error';
+    $('status').textContent = 'Error: ' + e.message;
+  } finally {
+    $('go').disabled = false;
+  }
+});
+$('traffic_level').addEventListener('input', e => { $('traffic_text').textContent = Number(e.target.value).toFixed(1); });
+$('crowding_level').addEventListener('input', e => { $('crowding_text').textContent = Number(e.target.value).toFixed(1); });
+
+init();
+</script>
+</body>
+</html>

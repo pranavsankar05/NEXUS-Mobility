@@ -1,0 +1,237 @@
+"""FastAPI backend for NEXUS-Mobility (spec section 4). M4.
+
+Endpoints in this step: GET / (the page), GET /options, GET /places and POST /plan.
+/weather and /simulate/* come later.
+The app is built by create_app(). It uses the toy graph until the real corridor data
+arrives in M2; only the defaults below change then. Every /plan call builds a fresh
+Mesa model with the request seed, so the same request and seed give the same answer.
+
+The plan geometry is a straight line through the stop coordinates for now. Stored route
+geometry replaces it in M2.
+"""
+
+from dataclasses import replace
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from nexus.csp import VEHICLE_MODES, Leg, Plan, PlanningContext, Request
+from nexus.fares import Fare, MetroFareTable
+from nexus.graph import Graph
+from nexus.model import NexusModel
+from nexus.planner import format_fare, load_ruleset, load_weights, plan_journey
+from nexus.rules import PRESETS, WEATHER, Situation
+from nexus.search import TimeModel
+from nexus.toy import build_toy_graph
+
+BANNER = (
+    "Fares for app-based services are estimated. Traffic and delays are simulated. "
+    "Bus data is hand-built for the pilot corridor."
+)
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+# Toy fares for the toy graph (same values as the unit tests). Replaced in M2.
+TOY_METRO_FARES = MetroFareTable({("m1", "m2"): 30.0, ("m2", "m3"): 20.0})
+
+
+class PlanBody(BaseModel):
+    origin: str
+    destination: str
+    depart_min: float = Field(720.0, ge=0)  # minutes after midnight, 720 = 12:00
+    preset: str = "balanced"
+    weather: str = "clear"
+    traffic_level: float = Field(0.0, ge=0, le=1)
+    crowding_level: float = Field(0.0, ge=0, le=1)
+    dislikes_crowding: bool = False
+    max_budget: Optional[float] = Field(None, ge=0)
+    max_time_min: Optional[float] = Field(None, ge=0)
+    max_transfers: Optional[int] = Field(None, ge=0)
+    walk_limit_min: Optional[float] = Field(None, ge=0)
+    max_transfer_min: Optional[float] = Field(None, ge=0)
+    avoided_modes: List[str] = []
+    seed: int = 0
+    top_n: int = Field(3, ge=1, le=5)
+
+
+# ---- JSON helpers -----------------------------------------------------
+
+
+def fare_json(fare: Fare) -> Dict[str, Any]:
+    return {
+        "low": fare.low,
+        "high": fare.high,
+        "estimated": fare.estimated,
+        "text": format_fare(fare),
+    }
+
+
+def place_json(graph: Graph, node_id: str) -> Dict[str, Any]:
+    node = graph.node(node_id)
+    return {"id": node.node_id, "name": node.name, "lat": node.lat, "lon": node.lon}
+
+
+def leg_json(graph: Graph, leg: Leg) -> Dict[str, Any]:
+    return {
+        "mode": leg.mode,
+        "route_id": leg.route_id,
+        "from": place_json(graph, leg.start_node),
+        "to": place_json(graph, leg.end_node),
+        "minutes": leg.minutes,
+        "boarding_min": leg.boarding_min,
+        "dist_km": leg.dist_km,
+        "fare": fare_json(leg.fare),
+        "edge_ids": [edge.edge_id for edge in leg.edges],
+    }
+
+
+def plan_json(graph: Graph, plan: Plan) -> Dict[str, Any]:
+    origin = graph.node(plan.origin)
+    path = [[origin.lat, origin.lon]]
+    for leg in plan.legs:
+        for edge in leg.edges:
+            node = graph.node(edge.dst)
+            path.append([node.lat, node.lon])
+    return {
+        "origin": plan.origin,
+        "destination": plan.destination,
+        "total_minutes": plan.total_minutes,
+        "fare": fare_json(plan.fare),
+        "transfers": plan.transfers,
+        "walk_minutes": plan.walk_minutes,
+        "modes": list(plan.modes),
+        "legs": [leg_json(graph, leg) for leg in plan.legs],
+        "path": path,
+    }
+
+
+# ---- app --------------------------------------------------------------
+
+
+def create_app(
+    graph: Optional[Graph] = None,
+    time_model: Optional[TimeModel] = None,
+    metro_fares: Optional[MetroFareTable] = None,
+) -> FastAPI:
+    graph = graph if graph is not None else build_toy_graph()
+    time_model = time_model if time_model is not None else TimeModel()
+    metro_fares = metro_fares if metro_fares is not None else TOY_METRO_FARES
+    ruleset = load_ruleset()
+    weights = load_weights()
+    places = [node.node_id for node in graph.nodes() if node.kind == "place"]
+
+    app = FastAPI(title="NEXUS-Mobility")
+
+    @app.get("/")
+    def get_index() -> FileResponse:
+        page = WEB_DIR / "index.html"
+        if not page.is_file():
+            raise HTTPException(status_code=404, detail="web/index.html is missing")
+        return FileResponse(page)
+
+    @app.get("/options")
+    def get_options() -> Dict[str, Any]:
+        return {
+            "presets": list(PRESETS),
+            "weather": list(WEATHER),
+            "modes": list(VEHICLE_MODES),
+        }
+
+    @app.get("/places")
+    def get_places() -> Dict[str, Any]:
+        out = []
+        for node_id in places:
+            node = graph.node(node_id)
+            out.append({**place_json(graph, node_id), "zone": node.zone_id})
+        return {"places": out}
+
+    @app.post("/plan")
+    def post_plan(body: PlanBody) -> Dict[str, Any]:
+        for node_id in (body.origin, body.destination):
+            if node_id not in places:
+                raise HTTPException(status_code=404, detail=f"unknown place {node_id!r}")
+        try:
+            ctx = PlanningContext(
+                graph,
+                replace(time_model, traffic_level=body.traffic_level),
+                metro_fares,
+            )
+            request = Request(
+                origin=body.origin,
+                destination=body.destination,
+                depart_min=body.depart_min,
+                max_budget=body.max_budget,
+                max_time_min=body.max_time_min,
+                max_transfers=body.max_transfers,
+                walk_limit_min=body.walk_limit_min,
+                max_transfer_min=body.max_transfer_min,
+                avoided_modes=frozenset(body.avoided_modes),
+            )
+            situation = Situation(
+                weather=body.weather,
+                traffic_level=body.traffic_level,
+                crowding_level=body.crowding_level,
+                dislikes_crowding=body.dislikes_crowding,
+                priority=body.preset,
+                max_time_min=body.max_time_min,
+            )
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error))
+
+        model = NexusModel(ctx, seed=body.seed)
+        result = plan_journey(model, request, situation, ruleset, weights, top_n=body.top_n)
+
+        plans = []
+        for position, (scored, explanation) in enumerate(
+            zip(result.ranking.top, result.explanations), start=1
+        ):
+            plans.append(
+                {
+                    "rank": position,
+                    **plan_json(graph, scored.plan),
+                    "score": scored.score,
+                    "main_mode": scored.main_mode,
+                    "explanation": explanation.text,
+                    "rules_fired": {
+                        rule_id: count
+                        for rule_id, count in scored.evaluation.fired.items()
+                        if count > 0
+                    },
+                    "flags": list(scored.evaluation.emitted),
+                }
+            )
+        suggestions = [
+            {
+                "plan": plan_json(graph, suggestion.scored.plan),
+                "not_recommended": suggestion.not_recommended,
+                "reasons": list(suggestion.reasons),
+                "note": note,
+            }
+            for suggestion, note in zip(result.ranking.suggestions, result.suggestion_notes)
+        ]
+        hints = [
+            {
+                "constraint": hint.constraint,
+                "needed": hint.needed,
+                "plan": plan_json(graph, hint.plan),
+                "note": note,
+            }
+            for hint, note in zip(result.relaxations, result.relaxation_notes)
+        ]
+        return {
+            "preset": result.ranking.preset,
+            "banner": BANNER,
+            "plans": plans,
+            "suggestions": suggestions,
+            "what_would_change_this": hints,
+            "message_count": result.message_count,
+            "sub_cfps": result.candidates.sub_cfps,
+            "considered": result.candidates.considered,
+            "rejected": result.candidates.rejected,
+        }
+
+    return app
+
+
+app = create_app()
