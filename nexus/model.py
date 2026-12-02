@@ -15,7 +15,8 @@ from nexus.messages import MessageLog
 
 class NexusModel(mesa.Model):
     def __init__(self, ctx: PlanningContext, seed: int = 0) -> None:
-        super().__init__(seed=seed)
+        # Mesa 3.5 deprecates the `seed` keyword in favour of `rng`.
+        super().__init__(rng=seed)
         self.ctx = ctx
         self.run_seed = seed
         self.log = MessageLog()
