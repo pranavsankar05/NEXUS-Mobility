@@ -1,0 +1,39 @@
+# PLACEHOLDER weights (spec TODO). Only relative sizes matter: each preset is
+# normalised to sum to 1 when loaded. Do not tune these to make NEXUS win.
+terms: [time, fare, transfers, walking, comfort, reliability]
+presets:
+  cheapest:
+    time: 1
+    fare: 6
+    transfers: 1
+    walking: 1
+    comfort: 1
+    reliability: 1
+  fastest:
+    time: 6
+    fare: 1
+    transfers: 1
+    walking: 1
+    comfort: 1
+    reliability: 2
+  comfortable:
+    time: 1
+    fare: 1
+    transfers: 2
+    walking: 2
+    comfort: 5
+    reliability: 1
+  balanced:
+    time: 2
+    fare: 2
+    transfers: 1
+    walking: 1
+    comfort: 1
+    reliability: 2
+  safest:
+    time: 1
+    fare: 1
+    transfers: 1
+    walking: 1
+    comfort: 2
+    reliability: 6
