@@ -1,0 +1,124 @@
+{
+  "note": "All thresholds and penalty sizes below are PLACEHOLDERS. Replace them with sourced or documented values in M2. Do not tune them to make NEXUS win.",
+  "rules": [
+    {
+      "id": "R01",
+      "agents": ["OnDemand"],
+      "description": "Heavy rain and bike taxi: add a weather penalty and mark not recommended.",
+      "when": [
+        {"fact": "mode", "op": "==", "value": "bike_taxi"},
+        {"fact": "weather", "op": "==", "value": "heavy_rain"}
+      ],
+      "then": {"add": {"weather": 8.0}, "emit": ["not_recommended"]},
+      "reason": "Bike taxi is not recommended in heavy rain."
+    },
+    {
+      "id": "R02",
+      "agents": ["Bus"],
+      "description": "Rain and an outdoor wait over 5 minutes: add a route penalty.",
+      "when": [
+        {"fact": "weather", "op": "in", "value": ["rain", "heavy_rain"]},
+        {"fact": "outdoor_wait_min", "op": ">", "value": 5.0}
+      ],
+      "then": {"add": {"route": 3.0}},
+      "reason": "Waiting outdoors for the bus in the rain."
+    },
+    {
+      "id": "R03",
+      "agents": ["Bus", "Auto", "OnDemand"],
+      "description": "High traffic raises reliability risk for road vehicles.",
+      "when": [
+        {"fact": "traffic_level", "op": ">=", "value": 0.7}
+      ],
+      "then": {"add": {"reliability": 4.0}},
+      "reason": "Heavy traffic makes road travel less reliable."
+    },
+    {
+      "id": "R04",
+      "agents": ["Metro"],
+      "description": "High traffic lowers metro reliability risk, so metro is preferred.",
+      "when": [
+        {"fact": "traffic_level", "op": ">=", "value": 0.7}
+      ],
+      "then": {"add": {"reliability": -2.0}},
+      "reason": "Metro is not affected by road traffic."
+    },
+    {
+      "id": "R05",
+      "agents": ["Bus", "Metro"],
+      "description": "High crowding and the user dislikes crowding: add a crowding penalty.",
+      "when": [
+        {"fact": "crowding_level", "op": ">=", "value": 0.7},
+        {"fact": "dislikes_crowding", "op": "==", "value": true}
+      ],
+      "then": {"add": {"crowding": 5.0}},
+      "reason": "The vehicle is crowded and you prefer to avoid crowds."
+    },
+    {
+      "id": "R06",
+      "agents": ["Auto", "OnDemand"],
+      "description": "Availability below the threshold: add pickup time and flag it.",
+      "when": [
+        {"fact": "availability", "op": "<", "value": 0.5}
+      ],
+      "then": {
+        "add": {"availability": 4.0, "extra_pickup_min": 5.0},
+        "emit": ["low_availability"]
+      },
+      "reason": "Few vehicles are available, so the pickup may take longer."
+    },
+    {
+      "id": "R07",
+      "agents": ["OnDemand"],
+      "description": "Surge above the threshold: widen the price range and flag it.",
+      "when": [
+        {"fact": "surge", "op": ">=", "value": 1.5}
+      ],
+      "then": {
+        "add": {"price_risk": 3.0},
+        "emit": ["widen_price_range", "surge_flag"]
+      },
+      "reason": "Surge pricing is active, so the fare may be higher than shown."
+    },
+    {
+      "id": "R08",
+      "agents": ["any"],
+      "description": "Delay exceeds slack: emit a disruption.",
+      "when": [
+        {"fact": "delay_min", "op": ">", "value_fact": "slack_min"}
+      ],
+      "then": {"emit": ["disruption"]},
+      "reason": "The delay is larger than the time slack in the plan."
+    },
+    {
+      "id": "R09",
+      "agents": ["Commuter"],
+      "description": "Projected arrival exceeds max time: trigger replanning.",
+      "when": [
+        {"fact": "projected_total_min", "op": ">", "value_fact": "max_time_min"}
+      ],
+      "then": {"emit": ["replan"]},
+      "reason": "The journey is now projected to take longer than your time limit."
+    },
+    {
+      "id": "R10",
+      "agents": ["Commuter"],
+      "description": "Cheapest priority: include bike taxi plans.",
+      "when": [
+        {"fact": "priority", "op": "==", "value": "cheapest"}
+      ],
+      "then": {"emit": ["include_bike_taxi"]},
+      "reason": "You asked for the cheapest option, so bike taxi plans are included."
+    },
+    {
+      "id": "R10b",
+      "agents": ["Commuter"],
+      "description": "Any other priority: offer bike taxi only as a suggestion.",
+      "when": [
+        {"fact": "priority", "op": "!=", "value": "cheapest"}
+      ],
+      "then": {"emit": ["suggest_bike_taxi"]},
+      "reason": "Bike taxi is shown as a separate suggestion."
+    }
+  ]
+}
