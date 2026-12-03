@@ -1,0 +1,26 @@
+{
+  "title": "NEXUS Mobility M6 South Bengaluru corridor evaluation",
+  "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  "departure_minute": 720,
+  "priority": "balanced",
+  "weather": "clear",
+  "traffic_level": 0.4,
+  "crowding_level": 0.3,
+  "pairs": [
+    {"id": "gottigere_to_jayanagar", "origin": "p_gottigere", "destination": "p_jayanagar_4"},
+    {"id": "hulimavu_to_koramangala", "origin": "m_hulimavu", "destination": "p_koramangala"},
+    {"id": "jp_nagar_to_hsr", "origin": "p_jp_nagar_6", "destination": "p_hsr"},
+    {"id": "jayanagar_to_gottigere", "origin": "p_jayanagar_4", "destination": "p_gottigere"},
+    {"id": "dairy_circle_to_hsr", "origin": "p_dairy_circle", "destination": "p_hsr"},
+    {"id": "arekere_to_rv_road", "origin": "p_arekere", "destination": "m_rvroad"}
+  ],
+  "configurations": {
+    "C0": "Static shortest-distance Dijkstra over the full graph; context and ranking disabled.",
+    "C1": "Shortest expected-time A* over the full graph using configured traffic and wait times.",
+    "BFS": "Extra fewest-edges BFS baseline; expected travel time and fare are outcome metrics, not optimization objectives.",
+    "C2": "Centralized mode-offer candidate generation followed by hard CSP feasibility filtering; fastest feasible candidate selected.",
+    "C3": "C2 candidate generation and CSP plus rule evaluation and balanced multi-criteria scoring.",
+    "C4": "Full seeded Mesa service-agent CFP/bid planning, CSP, rules, scoring, and explanations.",
+    "CC": "Centralized deterministic mode-offer search, CSP, rules, and the same balanced scoring as C4; service decline/unavailability and CFP messages are absent."
+  }
+}

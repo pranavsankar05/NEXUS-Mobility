@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="390" viewBox="0 0 1100 390">
+<rect width="1000" height="390" fill="#fff"/>
+<text x="70" y="35" font-family="sans-serif" font-size="18" font-weight="bold">Mean journey time (min)</text>
+<path d="M70 70V320H490" fill="none" stroke="#64748b"/>
+<rect x="108" y="188.2" width="34" height="131.8" fill="#64748b"/>
+<path d="M125 171.7V204.7 M118 171.7H132 M118 204.7H132" stroke="#111827"/>
+<text x="125" y="342" text-anchor="middle" font-family="sans-serif" font-size="12">C0</text>
+<text x="125" y="182.2" text-anchor="middle" font-family="sans-serif" font-size="10">30.1</text>
+<rect x="171" y="218.9" width="34" height="101.1" fill="#3b82f6"/>
+<path d="M188 205.7V232.1 M181 205.7H195 M181 232.1H195" stroke="#111827"/>
+<text x="188" y="342" text-anchor="middle" font-family="sans-serif" font-size="12">C1</text>
+<text x="188" y="212.9" text-anchor="middle" font-family="sans-serif" font-size="10">23.1</text>
+<rect x="234" y="196.9" width="34" height="123.1" fill="#0f766e"/>
+<path d="M251 181.1V212.7 M244 181.1H258 M244 212.7H258" stroke="#111827"/>
+<text x="251" y="342" text-anchor="middle" font-family="sans-serif" font-size="12">BFS</text>
+<text x="251" y="190.9" text-anchor="middle" font-family="sans-serif" font-size="10">28.1</text>
+<rect x="297" y="218.9" width="34" height="101.1" fill="#94a3b8"/>
+<path d="M314 205.7V232.1 M307 205.7H321 M307 232.1H321" stroke="#111827"/>
+<text x="314" y="342" text-anchor="middle" font-family="sans-serif" font-size="12">C2</text>
+<text x="314" y="212.9" text-anchor="middle" font-family="sans-serif" font-size="10">23.1</text>
+<rect x="360" y="125.1" width="34" height="194.9" fill="#8b5cf6"/>
+<path d="M377 70.0V208.3 M370 70.0H384 M370 208.3H384" stroke="#111827"/>
+<text x="377" y="342" text-anchor="middle" font-family="sans-serif" font-size="12">C3</text>
+<text x="377" y="119.1" text-anchor="middle" font-family="sans-serif" font-size="10">44.5</text>
+<rect x="423" y="130.9" width="34" height="189.1" fill="#d97706"/>
+<path d="M440 70.0V213.4 M433 70.0H447 M433 213.4H447" stroke="#111827"/>
+<text x="440" y="342" text-anchor="middle" font-family="sans-serif" font-size="12">C4</text>
+<text x="440" y="124.9" text-anchor="middle" font-family="sans-serif" font-size="10">43.1</text>
+<rect x="486" y="125.1" width="34" height="194.9" fill="#334155"/>
+<path d="M503 70.0V208.3 M496 70.0H510 M496 208.3H510" stroke="#111827"/>
+<text x="503" y="342" text-anchor="middle" font-family="sans-serif" font-size="12">CC</text>
+<text x="503" y="119.1" text-anchor="middle" font-family="sans-serif" font-size="10">44.5</text>
+<text x="560" y="35" font-family="sans-serif" font-size="18" font-weight="bold">Mean fare (Rs)</text>
+<path d="M560 70V320H980" fill="none" stroke="#64748b"/>
+<rect x="598" y="162.2" width="34" height="157.8" fill="#64748b"/>
+<path d="M615 142.0V182.5 M608 142.0H622 M608 182.5H622" stroke="#111827"/>
+<text x="615" y="342" text-anchor="middle" font-family="sans-serif" font-size="12">C0</text>
+<text x="615" y="156.2" text-anchor="middle" font-family="sans-serif" font-size="10">121.8</text>
+<rect x="661" y="183.7" width="34" height="136.3" fill="#3b82f6"/>
+<path d="M678 169.1V198.3 M671 169.1H685 M671 198.3H685" stroke="#111827"/>
+<text x="678" y="342" text-anchor="middle" font-family="sans-serif" font-size="12">C1</text>
+<text x="678" y="177.7" text-anchor="middle" font-family="sans-serif" font-size="10">105.2</text>
+<rect x="724" y="125.1" width="34" height="194.9" fill="#0f766e"/>
+<path d="M741 95.8V154.3 M734 95.8H748 M734 154.3H748" stroke="#111827"/>
+<text x="741" y="342" text-anchor="middle" font-family="sans-serif" font-size="12">BFS</text>
+<text x="741" y="119.1" text-anchor="middle" font-family="sans-serif" font-size="10">150.5</text>
+<rect x="787" y="183.7" width="34" height="136.3" fill="#94a3b8"/>
+<path d="M804 169.1V198.3 M797 169.1H811 M797 198.3H811" stroke="#111827"/>
+<text x="804" y="342" text-anchor="middle" font-family="sans-serif" font-size="12">C2</text>
+<text x="804" y="177.7" text-anchor="middle" font-family="sans-serif" font-size="10">105.2</text>
+<rect x="850" y="228.4" width="34" height="91.6" fill="#8b5cf6"/>
+<path d="M867 168.8V288.0 M860 168.8H874 M860 288.0H874" stroke="#111827"/>
+<text x="867" y="342" text-anchor="middle" font-family="sans-serif" font-size="12">C3</text>
+<text x="867" y="222.4" text-anchor="middle" font-family="sans-serif" font-size="10">70.7</text>
+<rect x="913" y="221.0" width="34" height="99.0" fill="#d97706"/>
+<path d="M930 157.2V284.8 M923 157.2H937 M923 284.8H937" stroke="#111827"/>
+<text x="930" y="342" text-anchor="middle" font-family="sans-serif" font-size="12">C4</text>
+<text x="930" y="215.0" text-anchor="middle" font-family="sans-serif" font-size="10">76.4</text>
+<rect x="976" y="228.4" width="34" height="91.6" fill="#334155"/>
+<path d="M993 168.8V288.0 M986 168.8H1000 M986 288.0H1000" stroke="#111827"/>
+<text x="993" y="342" text-anchor="middle" font-family="sans-serif" font-size="12">CC</text>
+<text x="993" y="222.4" text-anchor="middle" font-family="sans-serif" font-size="10">70.7</text>
+<text x="70" y="375" font-family="sans-serif" font-size="12" fill="#475569">Error bars show ±1 sample standard deviation across successful pair/seed runs.</text>
+</svg>

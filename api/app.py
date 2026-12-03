@@ -13,6 +13,7 @@ and metro station hops.
 
 from dataclasses import replace
 import json
+import csv
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlencode
@@ -173,6 +174,30 @@ def create_app(
     app = FastAPI(title="NEXUS-Mobility")
     app.mount("/static", StaticFiles(directory=WEB_DIR / "vendor"), name="static")
     simulations: Dict[str, JourneySimulation] = {}
+    benchmark_dir = Path(__file__).resolve().parent.parent / "data" / "experiments"
+
+    @app.get("/benchmarks")
+    def get_benchmarks() -> Dict[str, Any]:
+        summary_path = benchmark_dir / "m6_summary.csv"
+        if not summary_path.exists():
+            raise HTTPException(status_code=404, detail="M6 benchmark results have not been generated")
+        with summary_path.open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        return {"status": "complete", "runs": sum(int(row["runs"]) for row in rows), "results": rows}
+
+    @app.get("/benchmarks/chart.svg")
+    def get_benchmark_chart() -> FileResponse:
+        path = benchmark_dir / "m6_charts.svg"
+        if not path.exists():
+            raise HTTPException(status_code=404, detail="M6 benchmark chart has not been generated")
+        return FileResponse(path, media_type="image/svg+xml")
+
+    @app.get("/benchmarks/report")
+    def get_benchmark_report() -> FileResponse:
+        path = benchmark_dir / "m6_report.md"
+        if not path.exists():
+            raise HTTPException(status_code=404, detail="M6 benchmark report has not been generated")
+        return FileResponse(path, media_type="text/markdown", filename="m6_report.md")
 
     def simulation_json(simulation: JourneySimulation) -> Dict[str, Any]:
         return {

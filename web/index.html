@@ -76,6 +76,17 @@
   #results { overflow-y: auto; padding: 0 13px 12px; }
   .banner { background: #fff8e7; border: 1px solid #f2dda0; border-radius: 7px; padding: 7px 9px;
             color: #665223; font-size: 10px; margin: 9px 0; }
+  .benchmark-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .benchmark-card { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .benchmark-card h2 { margin: 0 0 5px; font-size: 16px; }
+  .benchmark-meta { margin: 0 0 14px; color: var(--muted); font-size: 11px; }
+  .benchmark-table-wrap { overflow-x: auto; }
+  .benchmark-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .benchmark-table th, .benchmark-table td { padding: 9px 8px; border-bottom: 1px solid #e9edf2; text-align: right; white-space: nowrap; }
+  .benchmark-table th:first-child, .benchmark-table td:first-child { text-align: left; font-weight: 700; }
+  .benchmark-table th { color: var(--muted); font-weight: 600; }
+  .benchmark-chart { display: block; width: 100%; max-width: 1000px; height: auto; margin: 8px auto; }
+  .benchmark-links { display: flex; gap: 12px; margin-top: 10px; font-size: 11px; }
   .card { border: 1px solid #dce3eb; border-radius: 9px; padding: 11px 12px; margin: 9px 0;
           cursor: pointer; transition: border-color .15s, box-shadow .15s; }
   .card:hover { border-color: #aabbd1; }
@@ -238,10 +249,16 @@
       </div>
     </section>
     <section class="tab-view" id="benchmarks-view">
-      <div class="info-layout">
-        <section class="info-card"><h2>AI Benchmarks</h2>
-          <p>The M6 experiment runner and result charts are not built yet. Planned comparisons are C0–C4 and centralized control (CC), using shared trip pairs and seeds.</p>
-          <span class="tag">M6 · Planned</span><span class="tag">10 seeds per scenario</span>
+      <div class="benchmark-layout">
+        <section class="benchmark-card"><h2>AI Benchmarks · M6 complete</h2>
+          <p class="benchmark-meta" id="benchmark_status">Loading completed results…</p>
+          <div class="benchmark-table-wrap"><table class="benchmark-table">
+            <thead><tr><th>Config</th><th>Success</th><th>Time (min)</th><th>Fare (Rs)</th><th>Transfers</th><th>Walk (min)</th><th>Messages</th></tr></thead>
+            <tbody id="benchmark_rows"><tr><td colspan="7">Loading…</td></tr></tbody>
+          </table></div>
+          <img class="benchmark-chart" src="/benchmarks/chart.svg" alt="M6 mean time and fare by configuration with standard deviation error bars">
+          <p class="benchmark-meta">Bars show mean journey time and fare. Error bars show ±1 sample standard deviation.</p>
+          <div class="benchmark-links"><a href="/benchmarks/report" target="_blank" rel="noopener">Open full M6 report</a><a href="/benchmarks/chart.svg" target="_blank" rel="noopener">Open chart</a></div>
         </section>
       </div>
     </section>
@@ -330,6 +347,33 @@ async function init() {
     $('status').className = 'error';
   }
 }
+
+async function loadBenchmarks() {
+  const status = $('benchmark_status');
+  const body = $('benchmark_rows');
+  try {
+    const response = await fetch('/benchmarks');
+    if (!response.ok) throw new Error('Benchmark summary unavailable');
+    const data = await response.json();
+    status.textContent = `${data.runs} completed runs · 6 trip pairs · 10 seeds · C0–C4 and CC plus BFS baseline · mean ± sample standard deviation`;
+    body.replaceChildren();
+    for (const row of data.results) {
+      const tr = document.createElement('tr');
+      const cells = [row.configuration, `${(Number(row.success_rate) * 100).toFixed(0)}%`,
+        `${Number(row.minutes_mean).toFixed(1)} ± ${Number(row.minutes_sd).toFixed(1)}`,
+        `${Number(row.fare_rupees_mean).toFixed(1)} ± ${Number(row.fare_rupees_sd).toFixed(1)}`,
+        `${Number(row.transfers_mean).toFixed(2)} ± ${Number(row.transfers_sd).toFixed(2)}`,
+        `${Number(row.walking_minutes_mean).toFixed(1)} ± ${Number(row.walking_minutes_sd).toFixed(1)}`,
+        `${Number(row.messages_mean).toFixed(1)} ± ${Number(row.messages_sd).toFixed(1)}`];
+      for (const value of cells) { const td = document.createElement('td'); td.textContent = value; tr.append(td); }
+      body.append(tr);
+    }
+  } catch (error) {
+    status.textContent = 'Could not load M6 results. Run python -m experiments.run_m6 from the repository root.';
+    body.replaceChildren();
+  }
+}
+loadBenchmarks();
 
 document.querySelectorAll('.tab-button').forEach(button => button.addEventListener('click', () => {
   document.querySelectorAll('.tab-button').forEach(tab => tab.classList.toggle('active', tab === button));
