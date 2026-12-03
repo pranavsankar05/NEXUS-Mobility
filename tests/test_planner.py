@@ -40,6 +40,7 @@ def test_pipeline_returns_ranked_plans_with_explanations():
     ranking = result.ranking
     assert 1 <= len(ranking.top) <= 3
     candidate_ids = {plan.edge_ids() for plan in result.candidates.plans}
+    assert candidate_ids <= {plan.edge_ids() for plan in result.candidates.all_plans}
     assert {s.plan.edge_ids() for s in ranking.scored} == candidate_ids
     scores = [s.score for s in ranking.scored]
     assert scores == sorted(scores)
@@ -78,6 +79,7 @@ def test_infeasible_request_gives_relaxation_hints():
     _, result = run(request)
     assert result.ranking.top == () and result.explanations == ()
     assert [hint.constraint for hint in result.relaxations] == ["budget"]
+    assert result.relaxations[0].plan in result.candidates.all_plans
     assert result.relaxation_notes[0].startswith("What would change this: ")
     assert "rupees more budget" in result.relaxation_notes[0]
 

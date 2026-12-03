@@ -50,6 +50,7 @@ class Negotiation:
 @dataclass(frozen=True)
 class Candidates:
     plans: Tuple[Plan, ...]  # feasible plans, in the order they were built (not ranked)
+    all_plans: Tuple[Plan, ...]  # distinct complete simple candidates, including rejected ones
     rejected: Dict[str, int]  # finished candidates that broke a constraint (first one named)
     considered: int  # distinct simple candidates that were priced and checked
     sub_cfps: int  # CFP rounds sent (each goes to every service agent)
@@ -225,6 +226,7 @@ class CommuterAgent(mesa.Agent):
                             raw.append(first + trunk + last)
 
         plans: List[Plan] = []
+        all_plans: List[Plan] = []
         rejected: Dict[str, int] = {name: 0 for name in CONSTRAINTS}
         seen = set()
         considered = 0
@@ -238,6 +240,7 @@ class CommuterAgent(mesa.Agent):
                 continue  # revisits a place, not a sensible plan
             considered += 1
             plan = make_plan(ctx, origin, request.depart_min, edges)
+            all_plans.append(plan)
             found = violations(request, plan)
             if found:
                 rejected[found[0]] += 1
@@ -245,6 +248,7 @@ class CommuterAgent(mesa.Agent):
                 plans.append(plan)
         return Candidates(
             plans=tuple(plans),
+            all_plans=tuple(all_plans),
             rejected=rejected,
             considered=considered,
             sub_cfps=sub_cfps,

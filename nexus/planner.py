@@ -7,19 +7,20 @@ plan_journey runs the whole pipeline on a Mesa model:
   4. scoring ranks them and picks the diverse top plans and suggestions (rank)
   5. plain-language explanations are built from the plan and its rule firings
 
-When no plan is feasible, the CSP supplies "what would change this" hints.
+When no plan is feasible, the candidates already discovered by the Commuter supply
+"what would change this" hints; no second graph search is needed.
 Pure Python apart from the model it is given. The API step calls this function.
 """
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Optional, Tuple
 
 import yaml
 
 from nexus.agents.commuter import Candidates
-from nexus.csp import Leg, Plan, Relaxation, Request, solve
+from nexus.csp import Leg, Plan, Relaxation, Request, _RELAXABLE, violations
 from nexus.fares import Fare
 from nexus.graph import Graph
 from nexus.hubs import DEFAULT_HUBS_PER_END
@@ -159,7 +160,20 @@ def plan_journey(
     ranking = rank(candidates.plans, ruleset, situation, weights, top_n)
     relaxations: Tuple[Relaxation, ...] = ()
     if not candidates.plans:
-        relaxations = solve(model.ctx, request).relaxations
+        hints = []
+        for name, field_name, needed_by in _RELAXABLE:
+            if getattr(request, field_name) is None:
+                continue
+            relaxed = replace(request, **{field_name: None})
+            eligible = [plan for plan in candidates.all_plans if not violations(relaxed, plan)]
+            if not eligible:
+                continue
+            best = min(
+                eligible,
+                key=lambda plan: (needed_by(plan, request), plan.total_minutes, plan.edge_ids()),
+            )
+            hints.append(Relaxation(name, max(0.0, needed_by(best, request)), best))
+        relaxations = tuple(hints)
     return JourneyPlan(
         request=request,
         candidates=candidates,

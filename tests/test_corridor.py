@@ -18,6 +18,8 @@ from nexus.csp import PlanningContext, Request, make_plan
 from nexus.fares import METRO_FARE_VALUES, bus_fare
 from nexus.graph import ROAD_SUBMODES, Graph
 from nexus.model import NexusModel
+from nexus.planner import load_ruleset, load_weights, plan_journey
+from nexus.rules import Situation
 from nexus.search import TimeModel, dijkstra, time_heuristic
 
 GRAPH = build_corridor_graph()
@@ -228,6 +230,17 @@ def test_a_direct_bus_is_far_cheaper_than_an_auto_on_a_feeder_trip():
     auto_only = [p for p in result.plans if p.modes == ("auto",)]
     assert bus_only and auto_only
     assert min(p.fare.high for p in bus_only) < min(p.fare.high for p in auto_only)
+
+
+def test_corridor_relaxation_hints_use_discovered_candidates():
+    model = NexusModel(PlanningContext(GRAPH, TimeModel(), FARES), seed=1)
+    request = Request("m_rvroad", "m_ragigudda", NOON, max_budget=0.0, walk_limit_min=0.0)
+    result = plan_journey(model, request, Situation(), load_ruleset(), load_weights())
+
+    assert not result.candidates.plans
+    assert result.candidates.all_plans
+    assert [hint.constraint for hint in result.relaxations] == ["budget"]
+    assert result.relaxations[0].plan in result.candidates.all_plans
 
 
 # ---- metro fares -----------------------------------------------------
