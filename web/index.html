@@ -60,6 +60,10 @@
           <label>Depart <input id="depart" type="time" value="12:00"></label>
           <label>Preference <select id="preset"></select></label>
         </div>
+        <div class="row">
+          <label>Arrive by (optional) <input id="arrive_by" type="time"></label>
+          <span class="muted">Reliability estimates are simulated.</span>
+        </div>
       </fieldset>
       <fieldset>
         <legend>Limits (blank = no limit)</legend>
@@ -130,6 +134,15 @@ function numOrNull(id) {
 function minutesOf(t) {
   const [h, m] = t.split(':').map(Number);
   return h * 60 + m;
+}
+function serviceClock(minute) {
+  if (minute == null) return '—';
+  const day = Math.floor(minute / 1440);
+  const clockMinute = ((Math.floor(minute) % 1440) + 1440) % 1440;
+  const clock = String(Math.floor(clockMinute / 60)).padStart(2, '0') + ':' +
+                String(clockMinute % 60).padStart(2, '0');
+  return day < 0 ? `${clock} (${Math.abs(day)} day earlier)` :
+         day > 0 ? `${clock} (+${day} day${day === 1 ? '' : 's'})` : clock;
 }
 function fillSelect(select, values, labelOf) {
   values.forEach(v => select.append(el('option', { value: v.id ?? v, textContent: labelOf(v) })));
@@ -205,11 +218,21 @@ function planCard(plan, index) {
   plan.legs.forEach(leg => legs.append(el('li', {
     textContent: `${NAMES[leg.mode] || leg.mode}${leg.route_id ? ' ' + leg.route_id : ''}: ` +
       `${leg.from.name} to ${leg.to.name}, ${leg.minutes.toFixed(0)} min, ${leg.fare.text}` })));
+  const reliability = plan.reliability;
+  const reliabilityText = reliability ?
+    `Simulated (${reliability.sample_count} rollouts): ` +
+    `${reliability.on_time_probability == null ? 'add an arrive-by time for on-time probability' :
+      `${(100 * reliability.on_time_probability).toFixed(0)}% on time`}; ` +
+    `${(100 * reliability.missed_connection_probability).toFixed(0)}% chance of a missed connection; ` +
+    `time P10–P90 ${reliability.time_p10_min.toFixed(0)}–${reliability.time_p90_min.toFixed(0)} min; ` +
+    `fare P10–P90 Rs ${reliability.fare_p10.toFixed(0)}–${reliability.fare_p90.toFixed(0)}; ` +
+    `leave by ${serviceClock(reliability.leave_by_min)} for 90% confidence.` : '';
   const card = el('div', { className: 'card' },
     el('h3', { textContent: `Option ${plan.rank}: ${plan.total_minutes.toFixed(0)} min, ${plan.fare.text}` }),
     chips, legs,
     el('div', { className: 'muted',
       textContent: `${plan.transfers} transfer(s), ${plan.walk_minutes.toFixed(0)} min walking` }),
+    el('div', { className: 'muted', textContent: reliabilityText }),
     el('pre', { textContent: plan.explanation }));
   card.addEventListener('click', () => selectPlan(index));
   return card;
@@ -233,9 +256,13 @@ function render(data) {
 
 $('form').addEventListener('submit', async event => {
   event.preventDefault();
+  const departMin = minutesOf($('depart').value);
+  let arriveByMin = $('arrive_by').value ? minutesOf($('arrive_by').value) : null;
+  if (arriveByMin != null && arriveByMin <= departMin) arriveByMin += 1440;
   const body = {
     origin: $('origin').value, destination: $('destination').value,
-    depart_min: minutesOf($('depart').value), preset: $('preset').value, weather: $('weather').value,
+    depart_min: departMin, arrive_by_min: arriveByMin,
+    preset: $('preset').value, weather: $('weather').value,
     traffic_level: Number($('traffic_level').value), crowding_level: Number($('crowding_level').value),
     dislikes_crowding: $('dislikes_crowding').checked, seed: Number($('seed').value),
     max_budget: numOrNull('max_budget'), max_time_min: numOrNull('max_time_min'),

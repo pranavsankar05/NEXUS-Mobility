@@ -27,3 +27,9 @@ app_fare_multipliers:
 service_outcomes:
   unavailability_probability: 0.05 # ASSUMPTION: per-service, per-minute chance of being unavailable.
   decline_probability: 0.03 # ASSUMPTION: per-service, per-minute chance of declining while available.
+
+reliability:
+  rollouts_per_plan: 100 # ASSUMPTION: enough samples for a coarse pilot estimate.
+  top_k: 3 # ASSUMPTION: estimate at least the three highest-ranked plans by default.
+  on_time_confidence: 0.90 # SPEC: leave-by targets 90% on-time arrival.
+  execution_noise_sigma: 0.20 # ASSUMPTION: mean-one lognormal travel-time multiplier, 20% log sigma.

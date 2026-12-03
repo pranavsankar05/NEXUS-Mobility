@@ -27,3 +27,7 @@ def test_model_settings_load_from_config():
     assert set(settings.planning_surge) == {"bike_taxi", "cab"}
     assert settings.service_unavailability_probability == 0.05
     assert settings.service_decline_probability == 0.03
+    assert settings.rollouts_per_plan == 100
+    assert settings.reliability_top_k == 3
+    assert settings.on_time_confidence == 0.90
+    assert settings.execution_noise_sigma == 0.20

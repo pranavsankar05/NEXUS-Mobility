@@ -31,8 +31,8 @@ leg gets longer. It holds for the bus chart and the road tariffs. It holds for m
 only if the hand-entered station-pair fares never fall along a line (a data check for
 M2). The unit tests compare pruned assembly with a brute force filter on the toy graph.
 
-Not in the CSP yet: arrive-by (it orders plans in the reliability step) and road
-closures (replanning, M5).
+Arrive-by deadlines are used for reliability rollouts, not as a hard CSP constraint.
+Road closures are deferred to replanning (M5).
 
 Counts in `pruned` are PARTIAL candidates cut, not finished plans removed. One cut can
 stand for many plans below it.
@@ -119,6 +119,7 @@ class Request:
     avoided_modes: FrozenSet[str] = frozenset()
     unavailable_modes: FrozenSet[str] = frozenset()  # environment, not user choice
     unavailable_routes: FrozenSet[str] = frozenset()
+    arrive_by_min: Optional[float] = None  # absolute minutes on the request's service-day timeline
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "avoided_modes", frozenset(self.avoided_modes))
@@ -126,6 +127,8 @@ class Request:
         object.__setattr__(self, "unavailable_routes", frozenset(self.unavailable_routes))
         if self.depart_min < 0:
             raise ValueError("depart_min must be >= 0")
+        if self.arrive_by_min is not None and self.arrive_by_min < 0:
+            raise ValueError("arrive_by_min must be >= 0")
         for name in ("max_budget", "max_time_min", "max_transfers", "walk_limit_min", "max_transfer_min"):
             value = getattr(self, name)
             if value is not None and value < 0:

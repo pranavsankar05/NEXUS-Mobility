@@ -32,5 +32,6 @@ def test_index_page_is_served_and_uses_the_api():
     for endpoint in ("/options", "/places", "/plan", "/geometry"):
         assert endpoint in page
     assert "/geometry" in page and "/static/leaflet.css" in page
+    assert 'id="arrive_by"' in page and "Simulated (" in page
     assert "tile.openstreetmap.org" not in page
     assert client.get("/static/leaflet.js").status_code == 200

@@ -60,6 +60,19 @@ def test_plan_returns_ranked_plans_with_legs_and_path():
         assert plan["explanation"].startswith(f"Option {plan['rank']}: ")
         assert plan["fare"]["low"] <= plan["fare"]["high"]
         assert plan["total_minutes"] == pytest.approx(sum(l["minutes"] for l in legs))
+        assert plan["reliability"]["simulated"]
+        assert plan["reliability"]["sample_count"] == 100
+        assert plan["reliability"]["on_time_probability"] is None
+
+
+def test_arrive_by_adds_on_time_and_leave_by_estimates():
+    data = client.post("/plan", json={**BODY, "arrive_by_min": 850.0}).json()
+    reliability = data["plans"][0]["reliability"]
+
+    assert reliability["on_time_probability"] is not None
+    assert reliability["leave_by_min"] is not None
+    assert reliability["confidence_level"] == 0.90
+    assert data["reliability_estimates"]
 
 
 def test_api_matches_calling_the_planner_directly():
@@ -115,6 +128,7 @@ def test_unknown_or_non_place_origin_is_404():
         {"avoided_modes": ["walk"]},
         {"top_n": 0},
         {"depart_min": -5},
+        {"arrive_by_min": -5},
     ],
 )
 def test_bad_values_are_422(extra):

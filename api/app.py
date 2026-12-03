@@ -6,8 +6,8 @@ The default app uses the South Bengaluru corridor. Tests and other callers can p
 different graph to create_app(). Every /plan call builds a fresh Mesa model with the
 request seed, so the same request and seed give the same answer.
 
-The plan geometry is a straight line through the stop coordinates for now. Stored route
-geometry will replace it in a later step.
+The API uses stored road and bus route geometry, with straight connectors for walking
+and metro station hops.
 """
 
 from dataclasses import replace
@@ -27,6 +27,7 @@ from nexus.graph import Graph
 from nexus.model import NexusModel
 from nexus.model_config import load_model_settings
 from nexus.planner import format_fare, load_ruleset, load_weights, plan_journey
+from nexus.reliability import estimate_reliability
 from nexus.rules import PRESETS, WEATHER, Situation
 from nexus.search import TimeModel
 
@@ -43,6 +44,7 @@ class PlanBody(BaseModel):
     origin: str
     destination: str
     depart_min: float = Field(720.0, ge=0)  # minutes after midnight, 720 = 12:00
+    arrive_by_min: Optional[float] = Field(None, ge=0)  # absolute minutes on the service-day timeline
     preset: str = "balanced"
     weather: str = "clear"
     traffic_level: float = Field(0.0, ge=0, le=1)
@@ -186,6 +188,7 @@ def create_app(
                 origin=body.origin,
                 destination=body.destination,
                 depart_min=body.depart_min,
+                arrive_by_min=body.arrive_by_min,
                 max_budget=body.max_budget,
                 max_time_min=body.max_time_min,
                 max_transfers=body.max_transfers,
@@ -207,6 +210,25 @@ def create_app(
         model = NexusModel(ctx, seed=body.seed)
         result = plan_journey(model, request, situation, ruleset, weights, top_n=body.top_n)
 
+        reliability_plans = {
+            scored.plan.edge_ids(): scored.plan
+            for scored in result.ranking.scored[:model_settings.reliability_top_k]
+        }
+        for scored in result.ranking.top:
+            reliability_plans.setdefault(scored.plan.edge_ids(), scored.plan)
+        reliability_by_edges = {
+            edge_ids: estimate_reliability(
+                plan,
+                graph,
+                model.random_streams,
+                rollouts=model_settings.rollouts_per_plan,
+                arrive_by_min=request.arrive_by_min,
+                confidence=model_settings.on_time_confidence,
+                time_noise_sigma=model_settings.execution_noise_sigma,
+            )
+            for edge_ids, plan in reliability_plans.items()
+        }
+
         plans = []
         for position, (scored, explanation) in enumerate(
             zip(result.ranking.top, result.explanations), start=1
@@ -224,6 +246,9 @@ def create_app(
                         if count > 0
                     },
                     "flags": list(scored.evaluation.emitted),
+                    "reliability": reliability_by_edges[
+                        scored.plan.edge_ids()
+                    ].to_dict(),
                 }
             )
         suggestions = [
@@ -248,6 +273,10 @@ def create_app(
             "preset": result.ranking.preset,
             "banner": BANNER,
             "plans": plans,
+            "reliability_estimates": [
+                {"edge_ids": list(edge_ids), **estimate.to_dict()}
+                for edge_ids, estimate in reliability_by_edges.items()
+            ],
             "suggestions": suggestions,
             "what_would_change_this": hints,
             "message_count": result.message_count,
