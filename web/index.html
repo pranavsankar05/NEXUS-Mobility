@@ -369,6 +369,63 @@
     #content { height: 40vh; }
     .conditions-grid { grid-template-columns: 1fr 1fr; }
   }
+  /* Keep the map primary and let route results enter only when requested. */
+  @media (min-width: 721px) {
+    .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; }
+    .topbar .brand { min-width: 0; }
+    .topbar .brand p { display: none; }
+    .topbar .tabbar { position: static; justify-self: center; transform: none; width: max-content;
+      max-width: none; overflow: visible; }
+    .topbar .tab-button { padding: 0 11px; white-space: nowrap; }
+    .topbar .top-meta { justify-self: end; min-width: 0; gap: 11px; white-space: nowrap; font-size: 10px; }
+    #panel { top: 15vh; width: min(23vw, 330px); max-height: 62vh; padding: 17px 17px 15px; }
+    #content { top: 17vh; right: 18px; width: min(27vw, 390px); height: 58vh; padding: 0 15px 14px; }
+    #panel h2 { font-size: 21px; }
+    #panel .panel-intro { margin: 5px 0 13px; font-size: 11px; }
+    #panel input:not([type=range]):not([type=checkbox]), #panel select { min-height: 39px; font-size: 12px; }
+    #panel .row { margin-bottom: 8px; }
+    #panel .primary-button { min-height: 45px; font-size: 12px; }
+    .surface-heading { min-height: 62px; }
+    .surface-heading h2 { font-size: 19px; }
+    #simulation_start { min-height: 46px; font-size: 12px; }
+  }
+  #content.results-hidden { display: none; }
+  .map-legend { left: 50%; right: auto; bottom: 13px; transform: translateX(-50%);
+    display: flex; align-items: center; justify-content: center; gap: 15px; width: max-content;
+    max-width: calc(100vw - 24px); padding: 4px 8px; border: 0; border-radius: 0;
+    background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; color: #263448;
+    font-size: 10px; font-weight: 650; white-space: nowrap; text-shadow: 0 1px 3px #ffffff; }
+  .legend-line, .legend-line.walk { width: 8px; height: 8px; border: 0; border-radius: 50%;
+    background: var(--legend-color); box-shadow: 0 0 0 1px #ffffffa8, 0 1px 3px #17233830; }
+  @media (max-width: 1200px) and (min-width: 721px) {
+    .topbar .brand p { display: none; }
+    .topbar .top-meta span:nth-child(n + 2) { display: none; }
+    .topbar .tab-button { padding: 0 7px; }
+    #panel { width: min(27vw, 300px); }
+    #content { width: min(31vw, 350px); }
+    .map-zoom { left: calc(27vw + 34px); }
+  }
+  @media (max-width: 720px) {
+    .topbar { display: flex; justify-content: space-between; }
+    .topbar .brand { max-width: 36%; }
+    .topbar .tabbar { left: auto; right: 8px; max-width: 60%; }
+    #panel { top: 78px; max-height: 39vh; }
+    #content { height: 39vh; }
+    .map-legend { display: flex; bottom: 5px; gap: 8px; }
+    .legend-item { gap: 4px; font-size: 8px; }
+    .legend-line, .legend-line.walk { width: 7px; height: 7px; }
+  }
+  @media (max-width: 420px) {
+    .topbar .brand { max-width: 30%; }
+    .topbar .tabbar { max-width: 67%; right: 5px; }
+    .topbar .tab-button { padding: 0 4px; font-size: 8px; }
+    #panel { max-height: 37vh; }
+    #content { height: 37vh; }
+    .map-legend { gap: 6px; }
+    .legend-item { gap: 3px; font-size: 7px; }
+    .legend-line, .legend-line.walk { width: 6px; height: 6px; }
+  }
 </style>
 </head>
 <body>
@@ -468,7 +525,7 @@
       </div>
     </details>
   </section>
-  <section id="content">
+  <section id="content" class="results-hidden">
     <section class="tab-view active" id="route-view">
       <div class="route-grid">
         <section class="surface plans-surface">
@@ -547,6 +604,7 @@ let places = [];
 let placeMarkers = {};
 let latestPlans = [];
 let selectedPlanIndex = 0;
+let hasSubmittedPlan = false;
 let activeSimulationId = null;
 let lastPlanRequest = null;
 let lastRenderedSimulationId = null;
@@ -674,6 +732,8 @@ loadBenchmarks();
 document.querySelectorAll('.tab-button').forEach(button => button.addEventListener('click', () => {
   document.querySelectorAll('.tab-button').forEach(tab => tab.classList.toggle('active', tab === button));
   document.querySelectorAll('.tab-view').forEach(view => view.classList.toggle('active', view.id === button.dataset.tab));
+  if (button.dataset.tab !== 'route-view' || hasSubmittedPlan) $('content').classList.remove('results-hidden');
+  else $('content').classList.add('results-hidden');
   if (button.dataset.tab === 'route-view') setTimeout(() => map.invalidateSize(), 0);
 }));
 
@@ -898,6 +958,8 @@ $('form').addEventListener('submit', async event => {
     avoided_modes: [...document.querySelectorAll('#modes input:checked')].map(i => i.value),
   };
   lastPlanRequest = body;
+  hasSubmittedPlan = true;
+  $('content').classList.remove('results-hidden');
   $('go').disabled = true;
   $('status').className = 'muted';
   $('status').textContent = 'Planning...';
