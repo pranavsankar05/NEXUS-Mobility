@@ -152,6 +152,8 @@
       <fieldset>
         <legend>Conditions</legend>
         <div class="row"><label>Weather <select id="weather"></select></label></div>
+        <button id="weather_refresh" type="button">Use live weather</button>
+        <div id="weather_status" class="muted" style="margin:5px 0 10px"></div>
         <div class="row"><label>Traffic Level <span class="range-line"><span>Low Traffic</span><strong id="traffic_text">0.0</strong></span>
           <input id="traffic_level" type="range" min="0" max="1" step="0.1" value="0"></label></div>
         <div class="row"><label>Crowding Level <span class="range-line"><span>Low Crowding</span><strong id="crowding_text">0.0</strong></span>
@@ -272,6 +274,10 @@ let places = [];
 let latestPlans = [];
 let selectedPlanIndex = 0;
 let activeSimulationId = null;
+let lastPlanRequest = null;
+let lastRenderedSimulationId = null;
+let lastRenderedReplanCount = 0;
+let simulationRouteLayers = [];
 
 function el(tag, props, ...kids) {
   const node = document.createElement(tag);
@@ -340,6 +346,25 @@ setInterval(updateClock, 30000);
 function clearMap() {
   planLayers.forEach(group => group.forEach(l => l.remove()));
   planLayers = [];
+  simulationRouteLayers.forEach(layer => layer.remove());
+  simulationRouteLayers = [];
+}
+
+function drawReplannedRoute(plan) {
+  simulationRouteLayers.forEach(layer => layer.remove());
+  simulationRouteLayers = [];
+  planLayers.forEach(group => group.forEach(layer => layer.setStyle({ weight: 2, opacity: .16 })));
+  plan.legs.forEach(leg => {
+    const layer = L.polyline(leg.path, {
+      color: COLORS[leg.mode] || '#333', weight: 7, opacity: .9,
+      dashArray: leg.mode === 'walk' ? '5 6' : null,
+    }).addTo(map);
+    layer.bindTooltip('Replanned · ' + (NAMES[leg.mode] || leg.mode));
+    simulationRouteLayers.push(layer);
+  });
+  if (simulationRouteLayers.length) {
+    map.fitBounds(L.featureGroup(simulationRouteLayers).getBounds(), { padding: [40, 40] });
+  }
 }
 
 function drawPlans(plans) {
@@ -389,6 +414,7 @@ function planCard(plan, index) {
     `fare P10–P90 Rs ${reliability.fare_p10.toFixed(0)}–${reliability.fare_p90.toFixed(0)}; ` +
     `leave by ${serviceClock(reliability.leave_by_min)} for 90% confidence.` : '';
   const fallbackText = (plan.fallbacks || []).map(fallback => {
+    if (!fallback.plan) return `No feasible fallback route found at ${fallback.at.name}.`;
     let edgesToSkip = fallback.after_edge_count;
     const continuation = fallback.plan.legs.filter(leg => {
       if (edgesToSkip >= leg.edge_ids.length) {
@@ -450,12 +476,22 @@ async function simulationRequest(path, body) {
 
 function renderSimulation(state) {
   activeSimulationId = state.simulation_id;
+  if (lastRenderedSimulationId !== state.simulation_id) {
+    lastRenderedSimulationId = state.simulation_id;
+    lastRenderedReplanCount = 0;
+  }
+  if (state.replan_count > lastRenderedReplanCount && state.current_plan) {
+    drawReplannedRoute(state.current_plan);
+    lastRenderedReplanCount = state.replan_count;
+  }
   const details = `${state.status}; ${state.elapsed_min.toFixed(1)} min elapsed; ` +
     `${state.current_node_name}; ${state.remaining_min.toFixed(1)} min estimated remaining; ` +
     `fare Rs ${state.fare_low.toFixed(0)}–${state.fare_high.toFixed(0)}; ${state.weather}; ` +
-    `${state.events.length} event(s).`;
-  $('simulation_status').textContent = state.disruption_reason ?
-    `${details} ${state.disruption_reason} Replanning is not available yet.` : details;
+    `${state.event_count} event(s).`;
+  const replan = state.last_replan_reason ?
+    ` Replanned after ${state.last_replan_reason}; ${state.last_replan_message_count} agent message(s).` : '';
+  const rules = state.rule_triggers?.length ? ` Rules triggered: ${state.rule_triggers.join(', ')}.` : '';
+  $('simulation_status').textContent = (state.disruption_reason || details) + replan + rules;
   $('simulation_step').disabled = state.status !== 'in_progress';
   $('simulation_inject').disabled = state.status === 'completed';
 }
@@ -466,10 +502,9 @@ $('simulation_start').addEventListener('click', async () => {
   $('simulation_status').textContent = 'Starting simulation...';
   try {
     const state = await simulationRequest('/simulate/start', {
+      ...(lastPlanRequest || {}),
       origin: plan.origin, destination: plan.destination,
       edge_ids: plan.legs.flatMap(leg => leg.edge_ids),
-      depart_min: minutesOf($('depart').value), seed: Number($('seed').value),
-      traffic_level: Number($('traffic_level').value), weather: $('weather').value,
     });
     renderSimulation(state);
     document.querySelector('[data-tab="simulation-view"]').click();
@@ -518,6 +553,7 @@ $('form').addEventListener('submit', async event => {
     max_transfers: numOrNull('max_transfers'), walk_limit_min: numOrNull('walk_limit_min'),
     avoided_modes: [...document.querySelectorAll('#modes input:checked')].map(i => i.value),
   };
+  lastPlanRequest = body;
   $('go').disabled = true;
   $('status').className = 'muted';
   $('status').textContent = 'Planning...';
@@ -533,6 +569,22 @@ $('form').addEventListener('submit', async event => {
     $('status').textContent = 'Error: ' + e.message;
   } finally {
     $('go').disabled = false;
+  }
+});
+$('weather_refresh').addEventListener('click', async () => {
+  const place = $('origin').value;
+  if (!place) return;
+  $('weather_status').textContent = 'Loading live weather...';
+  try {
+    const response = await fetch(`/weather?place_id=${encodeURIComponent(place)}`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
+    $('weather').value = data.weather;
+    if (lastPlanRequest) lastPlanRequest.weather = data.weather;
+    $('weather_status').textContent =
+      `Open-Meteo · ${data.weather.replace('_', ' ')} · ${data.temperature_c}°C · ${data.observed_at}`;
+  } catch (error) {
+    $('weather_status').textContent = 'Weather unavailable: ' + error.message;
   }
 });
 $('traffic_level').addEventListener('input', e => { $('traffic_text').textContent = Number(e.target.value).toFixed(1); });

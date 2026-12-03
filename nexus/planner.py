@@ -92,7 +92,7 @@ class TransferFallback:
     transfer: int
     node_id: str
     after_edge_count: int
-    plan: Plan
+    plan: Optional[Plan]
 
 
 def explain_plan(graph: Graph, scored: ScoredPlan, position: int, weights) -> Explanation:
@@ -165,6 +165,7 @@ def plan_journey(
     hubs_per_end: int = DEFAULT_HUBS_PER_END,
 ) -> JourneyPlan:
     graph = model.ctx.graph
+    start_message_count = len(model.log)
     candidates = model.commuter.plan_candidates(request, hubs_per_end)
     ranking = rank(candidates.plans, ruleset, situation, weights, top_n)
     relaxations: Tuple[Relaxation, ...] = ()
@@ -184,8 +185,19 @@ def plan_journey(
             hints.append(Relaxation(name, max(0.0, needed_by(best, request)), best))
         relaxations = tuple(hints)
     fallbacks = tuple(
-        _transfer_fallbacks(scored.plan, ranking.scored)
+        _transfer_fallbacks(
+            model, scored.plan, ranking.scored, request, situation, ruleset,
+            weights, hubs_per_end,
+        )
         for scored in ranking.top
+    )
+    candidates = replace(
+        candidates,
+        messages=len(model.log) - start_message_count,
+        sub_cfps=len({
+            message.cfp_id for message in model.log.messages()[start_message_count:]
+            if message.kind == "CFP"
+        }),
     )
     return JourneyPlan(
         request=request,
@@ -203,7 +215,16 @@ def plan_journey(
     )
 
 
-def _transfer_fallbacks(plan: Plan, ranked_candidates) -> Tuple[TransferFallback, ...]:
+def _transfer_fallbacks(
+    model,
+    plan: Plan,
+    ranked_candidates,
+    request: Request,
+    situation: Situation,
+    ruleset: RuleSet,
+    weights: Weights,
+    hubs_per_end: int,
+) -> Tuple[TransferFallback, ...]:
     """Find the best feasible alternate continuation after each vehicle transfer.
 
     A candidate qualifies only when it follows the selected plan through the
@@ -228,8 +249,54 @@ def _transfer_fallbacks(plan: Plan, ranked_candidates) -> Tuple[TransferFallback
             ),
             None,
         )
-        if chosen is not None:
-            fallbacks.append(
-                TransferFallback(transfer_number, leg.end_node, len(prefix_ids), chosen)
+        after_edge_count = len(prefix_ids)
+        if chosen is None:
+            prefix_legs = plan.legs[: leg_index + 1]
+            prefix_minutes = sum(part.minutes for part in prefix_legs)
+            prefix_fare = sum(part.fare.high for part in prefix_legs)
+            prefix_walk = sum(part.minutes for part in prefix_legs if part.mode == "walk")
+            prefix_vehicles = sum(part.mode != "walk" for part in prefix_legs)
+            suffix_request = replace(
+                request,
+                origin=leg.end_node,
+                depart_min=request.depart_min + prefix_minutes,
+                max_budget=(
+                    None if request.max_budget is None
+                    else max(0.0, request.max_budget - prefix_fare)
+                ),
+                max_time_min=(
+                    None if request.max_time_min is None
+                    else max(0.0, request.max_time_min - prefix_minutes)
+                ),
+                max_transfers=(
+                    None if request.max_transfers is None
+                    else max(0, request.max_transfers - prefix_vehicles)
+                ),
+                walk_limit_min=(
+                    None if request.walk_limit_min is None
+                    else max(0.0, request.walk_limit_min - prefix_walk)
+                ),
             )
+            suffix_candidates = model.commuter.plan_candidates(suffix_request, hubs_per_end)
+            visited = {plan.origin}
+            for edge in (edge for part in prefix_legs for edge in part.edges):
+                visited.add(edge.dst)
+            eligible = []
+            for suffix in suffix_candidates.plans:
+                suffix_nodes = {suffix.origin}
+                suffix_nodes.update(
+                    edge.dst for suffix_leg in suffix.legs for edge in suffix_leg.edges
+                )
+                if not ((suffix_nodes - {leg.end_node}) & visited):
+                    eligible.append(suffix)
+            suffix_situation = replace(
+                situation, max_time_min=suffix_request.max_time_min
+            )
+            suffix_ranking = rank(eligible, ruleset, suffix_situation, weights, top_n=1)
+            if suffix_ranking.top:
+                chosen = suffix_ranking.top[0].plan
+                after_edge_count = 0
+        fallbacks.append(
+            TransferFallback(transfer_number, leg.end_node, after_edge_count, chosen)
+        )
     return tuple(fallbacks)

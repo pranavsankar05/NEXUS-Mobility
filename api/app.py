@@ -1,7 +1,8 @@
 """FastAPI backend for NEXUS-Mobility (spec section 4). M4.
 
-Endpoints in this step: GET / (the page), GET /options, GET /places and POST /plan.
-/weather and /simulate/* come later.
+Endpoints include the page, planning options, places, weather and seeded journey
+simulation. Simulation sessions live in process memory and are lost when the server
+restarts.
 The default app uses the South Bengaluru corridor. Tests and other callers can pass a
 different graph to create_app(). Every /plan call builds a fresh Mesa model with the
 request seed, so the same request and seed give the same answer.
@@ -11,8 +12,11 @@ and metro station hops.
 """
 
 from dataclasses import replace
+import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlencode
+from urllib.request import urlopen
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
@@ -21,15 +25,16 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from nexus.corridor import build_corridor_graph, build_metro_fares
+from nexus.agents.service import subgraph
 from nexus.csp import VEHICLE_MODES, Leg, Plan, PlanningContext, Request, make_plan
-from nexus.fares import Fare, MetroFareTable
+from nexus.fares import Fare, MetroFareTable, SurgeRange
 from nexus.geometry import base_map_lines, edge_coordinates, load_route_geometries
 from nexus.graph import Graph
 from nexus.model import NexusModel
 from nexus.model_config import load_model_settings
 from nexus.planner import format_fare, load_ruleset, load_weights, plan_journey
 from nexus.reliability import estimate_reliability
-from nexus.rules import PRESETS, WEATHER, Situation
+from nexus.rules import AGENT_OF_MODE, PRESETS, WEATHER, Situation, run_rules
 from nexus.search import TimeModel
 from nexus.simulation import JourneySimulation
 
@@ -70,6 +75,16 @@ class SimulationStartBody(BaseModel):
     seed: int = 0
     traffic_level: float = Field(0.0, ge=0, le=1)
     weather: str = "clear"
+    arrive_by_min: Optional[float] = Field(None, ge=0)
+    preset: str = "balanced"
+    crowding_level: float = Field(0.0, ge=0, le=1)
+    dislikes_crowding: bool = False
+    max_budget: Optional[float] = Field(None, ge=0)
+    max_time_min: Optional[float] = Field(None, ge=0)
+    max_transfers: Optional[int] = Field(None, ge=0)
+    walk_limit_min: Optional[float] = Field(None, ge=0)
+    max_transfer_min: Optional[float] = Field(None, ge=0)
+    avoided_modes: List[str] = Field(default_factory=list)
 
 
 class SimulationStepBody(BaseModel):
@@ -159,6 +174,86 @@ def create_app(
     app.mount("/static", StaticFiles(directory=WEB_DIR / "vendor"), name="static")
     simulations: Dict[str, JourneySimulation] = {}
 
+    def simulation_json(simulation: JourneySimulation) -> Dict[str, Any]:
+        return {
+            **simulation.to_dict(),
+            "current_plan": plan_json(graph, simulation.plan, geometries),
+        }
+
+    def replan_simulation(simulation: JourneySimulation, reason: str) -> bool:
+        original = simulation.request
+        current_node = simulation.current_node
+        remaining_budget = (
+            None if original.max_budget is None
+            else max(0.0, original.max_budget - simulation.fare_paid.high)
+        )
+        remaining_time = (
+            None if original.max_time_min is None
+            else max(0.0, original.max_time_min - simulation.elapsed_min)
+        )
+        remaining_walk = (
+            None if original.walk_limit_min is None
+            else max(0.0, original.walk_limit_min - simulation.walked_minutes)
+        )
+        remaining_transfers = original.max_transfers
+        if remaining_transfers is not None and simulation.completed_vehicle_legs:
+            remaining_transfers -= simulation.completed_vehicle_legs
+            if remaining_transfers < 0:
+                simulation.replan_needed = True
+                simulation.disruption_reason = "No transfers remain within the original limit."
+                return False
+
+        available_graph = subgraph(
+            graph, lambda edge: edge.edge_id not in simulation.blocked_edge_ids
+        )
+        request = Request(
+            origin=current_node,
+            destination=original.destination,
+            depart_min=simulation.current_absolute_min,
+            arrive_by_min=original.arrive_by_min,
+            max_budget=remaining_budget,
+            max_time_min=remaining_time,
+            max_transfers=remaining_transfers,
+            walk_limit_min=remaining_walk,
+            max_transfer_min=original.max_transfer_min,
+            avoided_modes=original.avoided_modes,
+        )
+        ctx = PlanningContext(
+            available_graph,
+            replace(time_model, traffic_level=simulation.situation.traffic_level),
+            metro_fares,
+            surge={
+                mode: SurgeRange(
+                    model_settings.planning_surge.get(mode, SurgeRange(1.0, 1.0)).low * multiplier,
+                    model_settings.planning_surge.get(mode, SurgeRange(1.0, 1.0)).high * multiplier,
+                )
+                for mode, multiplier in simulation.situation.surge.items()
+            } | {
+                mode: surge for mode, surge in model_settings.planning_surge.items()
+                if mode not in simulation.situation.surge
+            },
+            service_unavailability_probability=(
+                model_settings.service_unavailability_probability if default_corridor else 0.0
+            ),
+            service_decline_probability=(
+                model_settings.service_decline_probability if default_corridor else 0.0
+            ),
+        )
+        situation = replace(simulation.situation, max_time_min=remaining_time)
+        model = NexusModel(ctx, seed=simulation.seed)
+        model.minute = simulation.elapsed_min
+        result = plan_journey(model, request, situation, ruleset, weights, top_n=1)
+        for message in model.log.messages():
+            simulation.log.append(message)
+        if not result.top_plans:
+            simulation.replan_needed = True
+            simulation.disruption_reason = f"No feasible alternate route after {reason.lower()}."
+            return False
+        simulation.replace_with_replanned_plan(result.top_plans[0])
+        simulation.last_replan_message_count = result.message_count
+        simulation.last_replan_reason = reason
+        return True
+
     @app.get("/")
     def get_index() -> FileResponse:
         page = WEB_DIR / "index.html"
@@ -173,6 +268,45 @@ def create_app(
             "weather": list(WEATHER),
             "modes": list(VEHICLE_MODES),
         }
+
+    @app.get("/weather")
+    def get_weather(place_id: Optional[str] = None) -> Dict[str, Any]:
+        selected = place_id or (places[0] if places else None)
+        if selected is None or selected not in places:
+            raise HTTPException(status_code=404, detail=f"unknown place {place_id!r}")
+        node = graph.node(selected)
+        query = urlencode({
+            "latitude": node.lat,
+            "longitude": node.lon,
+            "current": "temperature_2m,rain,precipitation,weather_code",
+            "timezone": "Asia/Kolkata",
+        })
+        url = "https://api.open-meteo.com/v1/forecast?" + query
+        try:
+            with urlopen(url, timeout=8) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            current = payload["current"]
+            code = int(current["weather_code"])
+            heavy_codes = {65, 67, 82, 97, 99}
+            rain_codes = {51, 53, 55, 56, 57, 61, 63, 66, 80, 81, 95, 96}
+            weather = (
+                "heavy_rain" if code in heavy_codes
+                else "rain" if code in rain_codes or float(current.get("precipitation", 0)) > 0
+                else "clear"
+            )
+            return {
+                "place": place_json(graph, selected),
+                "weather": weather,
+                "temperature_c": current.get("temperature_2m"),
+                "rain_mm": current.get("rain"),
+                "precipitation_mm": current.get("precipitation"),
+                "weather_code": code,
+                "observed_at": current.get("time"),
+                "timezone": payload.get("timezone", "Asia/Kolkata"),
+                "source": "Open-Meteo",
+            }
+        except (OSError, TimeoutError, ValueError, KeyError, TypeError) as error:
+            raise HTTPException(status_code=503, detail=f"Weather service unavailable: {error}")
 
     @app.get("/places")
     def get_places() -> Dict[str, Any]:
@@ -278,7 +412,10 @@ def create_app(
                             "transfer": fallback.transfer,
                             "at": place_json(graph, fallback.node_id),
                             "after_edge_count": fallback.after_edge_count,
-                            "plan": plan_json(graph, fallback.plan, geometries),
+                            "plan": (
+                                plan_json(graph, fallback.plan, geometries)
+                                if fallback.plan is not None else None
+                            ),
                         }
                         for fallback in fallbacks
                     ],
@@ -330,11 +467,37 @@ def create_app(
                 replace(time_model, traffic_level=body.traffic_level),
                 metro_fares,
                 surge=model_settings.planning_surge,
+                service_unavailability_probability=(
+                    model_settings.service_unavailability_probability if default_corridor else 0.0
+                ),
+                service_decline_probability=(
+                    model_settings.service_decline_probability if default_corridor else 0.0
+                ),
             )
             edges = [graph.edge(edge_id) for edge_id in body.edge_ids]
             plan = make_plan(ctx, body.origin, body.depart_min, edges)
             if plan.destination != body.destination:
                 raise ValueError("edge_ids do not end at the requested destination")
+            request = Request(
+                origin=body.origin,
+                destination=body.destination,
+                depart_min=body.depart_min,
+                arrive_by_min=body.arrive_by_min,
+                max_budget=body.max_budget,
+                max_time_min=body.max_time_min,
+                max_transfers=body.max_transfers,
+                walk_limit_min=body.walk_limit_min,
+                max_transfer_min=body.max_transfer_min,
+                avoided_modes=frozenset(body.avoided_modes),
+            )
+            situation = Situation(
+                weather=body.weather,
+                traffic_level=body.traffic_level,
+                crowding_level=body.crowding_level,
+                dislikes_crowding=body.dislikes_crowding,
+                priority=body.preset,
+                max_time_min=body.max_time_min,
+            )
         except (KeyError, ValueError) as error:
             raise HTTPException(status_code=422, detail=str(error))
 
@@ -344,6 +507,8 @@ def create_app(
             plan,
             graph,
             body.seed,
+            request,
+            situation,
             time_noise_sigma=model_settings.execution_noise_sigma,
             weather=body.weather,
         )
@@ -352,14 +517,14 @@ def create_app(
             oldest = next(iter(simulations))
             if oldest != simulation_id:
                 del simulations[oldest]
-        return simulation.to_dict()
+        return simulation_json(simulation)
 
     @app.get("/simulate/{simulation_id}")
     def get_simulation(simulation_id: str) -> Dict[str, Any]:
         simulation = simulations.get(simulation_id)
         if simulation is None:
             raise HTTPException(status_code=404, detail="unknown simulation_id")
-        return simulation.to_dict()
+        return simulation_json(simulation)
 
     @app.post("/simulate/{simulation_id}/step")
     def step_simulation(
@@ -369,7 +534,7 @@ def create_app(
         if simulation is None:
             raise HTTPException(status_code=404, detail="unknown simulation_id")
         simulation.advance(body.minutes)
-        return simulation.to_dict()
+        return simulation_json(simulation)
 
     @app.post("/simulate/{simulation_id}/event")
     def inject_simulation_event(
@@ -379,15 +544,80 @@ def create_app(
         if simulation is None:
             raise HTTPException(status_code=404, detail="unknown simulation_id")
         try:
+            replan_reason = None
+            delay_leg_index = None
+            delay_for_replan = 0.0
+            if body.cause == "delay":
+                if not body.target:
+                    raise ValueError("delay needs a target and delay_min > 0")
+                delay_leg_index = simulation.next_matching_leg_index(body.target)
+                if delay_leg_index is None:
+                    raise ValueError(f"target {body.target!r} does not match a remaining journey leg")
+                target_leg = simulation.plan.legs[delay_leg_index]
+                slack_candidates = []
+                if simulation.request.max_time_min is not None:
+                    slack_candidates.append(
+                        simulation.request.max_time_min
+                        - simulation.elapsed_min
+                        - simulation.remaining_min
+                    )
+                if simulation.request.arrive_by_min is not None:
+                    slack_candidates.append(
+                        simulation.request.arrive_by_min
+                        - simulation.current_absolute_min
+                        - simulation.remaining_min
+                    )
+                if slack_candidates:
+                    slack = max(0.0, min(slack_candidates))
+                    r08 = run_rules(
+                        ruleset,
+                        AGENT_OF_MODE.get(target_leg.mode, "Commuter"),
+                        {"delay_min": body.delay_min, "slack_min": slack},
+                        leg=delay_leg_index,
+                    )
+                    if "disruption" in r08.emitted:
+                        simulation.rule_triggers.append("R08")
+                        replan_reason = "R08 delay exceeds remaining slack"
+                        delay_for_replan = body.delay_min
+
             simulation.inject(
                 body.cause,
                 target=body.target,
                 delay_min=body.delay_min,
                 value=body.value,
             )
+            if body.cause == "closure":
+                replan_reason = "closure"
+            elif body.cause == "rain":
+                simulation.set_situation(replace(simulation.situation, weather=simulation.weather))
+                replan_reason = "weather change"
+            elif body.cause == "surge":
+                surge = dict(simulation.situation.surge)
+                surge[body.target] = surge.get(body.target, 1.0) * float(body.value)
+                simulation.set_situation(replace(simulation.situation, surge=surge))
+                replan_reason = "surge change"
+
+            if body.cause == "delay" and simulation.request.max_time_min is not None:
+                r09 = run_rules(
+                    ruleset,
+                    "Commuter",
+                    {
+                        "projected_total_min": simulation.elapsed_min + simulation.remaining_min,
+                        "max_time_min": simulation.request.max_time_min,
+                    },
+                )
+                if "replan" in r09.emitted:
+                    simulation.rule_triggers.append("R09")
+                    replan_reason = "R09 projected arrival exceeds max time"
+                    delay_for_replan = body.delay_min
+
+            if replan_reason:
+                if delay_for_replan and delay_leg_index is not None:
+                    simulation.realize_delay_before_replan(delay_leg_index, delay_for_replan)
+                replan_simulation(simulation, replan_reason)
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error))
-        return simulation.to_dict()
+        return simulation_json(simulation)
 
     return app
 
