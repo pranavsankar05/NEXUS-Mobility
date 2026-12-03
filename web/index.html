@@ -6,120 +6,256 @@
 <title>NEXUS-Mobility</title>
 <link rel="stylesheet" href="/static/leaflet.css">
 <style>
+  :root { color-scheme: light; --navy: #172338; --blue: #2864df; --ink: #172235;
+          --muted: #66758b; --line: #d9e0e9; --panel: #fff; --canvas: #f3f6fa; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, sans-serif; font-size: 14px; color: #1d2330; }
-  header { height: 52px; padding: 0 16px; display: flex; align-items: center; gap: 12px;
-           background: #1d2330; color: #fff; }
-  header h1 { font-size: 18px; margin: 0; }
-  header span { opacity: .7; }
-  main { display: grid; grid-template-columns: 440px 1fr; height: calc(100vh - 52px); }
-  #panel { overflow-y: auto; padding: 12px 14px; border-right: 1px solid #d8dce5; }
-  #map { height: 100%; }
-  fieldset { border: 1px solid #d8dce5; border-radius: 8px; margin: 0 0 10px; padding: 8px 10px; }
-  legend { font-weight: 600; padding: 0 4px; }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
-  label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #4a5568; }
-  input, select { font: inherit; padding: 5px 6px; border: 1px solid #c5cad6; border-radius: 6px; }
-  .modes { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-  .modes label { flex-direction: row; align-items: center; gap: 4px; }
-  button { font: inherit; padding: 8px 14px; border: 0; border-radius: 6px; cursor: pointer;
-           background: #2b6cb0; color: #fff; font-weight: 600; }
-  button:disabled { background: #b8bfcc; cursor: not-allowed; }
-  .banner { background: #fff7e0; border: 1px solid #f0d98a; border-radius: 6px; padding: 6px 8px;
-            font-size: 12px; margin: 10px 0; }
-  .card { border: 1px solid #d8dce5; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;
-          cursor: pointer; }
-  .card.selected { border-color: #2b6cb0; box-shadow: 0 0 0 2px #bcd5f2; }
-  .card h3 { margin: 0 0 4px; font-size: 14px; }
-  .chip { display: inline-block; padding: 1px 7px; border-radius: 10px; color: #fff; font-size: 11px;
-          margin-right: 4px; }
-  .card ul { margin: 6px 0; padding-left: 18px; }
-  .card pre { white-space: pre-wrap; font: inherit; font-size: 12px; background: #f4f6fa;
-              padding: 6px; border-radius: 6px; margin: 6px 0 0; }
-  .note { font-size: 12px; margin: 4px 0; }
+  body { margin: 0; background: var(--canvas); color: var(--ink);
+         font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  button, input, select { font: inherit; }
+  .topbar { min-height: 74px; display: flex; align-items: center; justify-content: space-between;
+            gap: 20px; padding: 10px 22px; color: #fff; background: linear-gradient(110deg, #111c30, #233650); }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 270px; }
+  .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px;
+                background: #ffffff1a; font-size: 20px; }
+  .brand h1 { margin: 0; font-size: 17px; letter-spacing: .1px; }
+  .brand p { margin: 1px 0 0; color: #c4ccda; font-size: 10px; }
+  .system-pill { padding: 3px 8px; border: 1px solid #47bb9a55; border-radius: 12px;
+                 background: #1f8c6b2c; color: #a8ead4; font-size: 10px; white-space: nowrap; }
+  .top-meta { display: flex; align-items: center; gap: 18px; color: #d0d8e4; font-size: 11px; }
+  main { display: grid; grid-template-columns: 258px minmax(0, 1fr); height: calc(100vh - 74px); min-height: 620px; }
+  #panel { overflow-y: auto; padding: 18px 16px; border-right: 1px solid var(--line); background: #fbfcfe; }
+  #panel h2 { margin: 0 0 14px; font-size: 14px; }
+  #panel fieldset { border: 0; margin: 0 0 13px; padding: 0; }
+  #panel legend { display: none; }
+  .row { display: grid; grid-template-columns: 1fr; gap: 11px; margin-bottom: 11px; }
+  label { display: flex; flex-direction: column; gap: 4px; color: #36445a; font-size: 11px; font-weight: 550; }
+  input, select { width: 100%; min-height: 34px; padding: 6px 9px; border: 1px solid #d0d8e3;
+                  border-radius: 7px; background: #fff; color: var(--ink); outline: none; }
+  input:focus, select:focus { border-color: #7198ee; box-shadow: 0 0 0 3px #2864df18; }
+  input[type="range"] { min-height: 16px; padding: 0; accent-color: var(--blue); }
+  input[type="checkbox"] { width: auto; min-height: 0; accent-color: var(--blue); }
+  .range-line { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; font-weight: 400; }
+  .modes { display: flex; flex-wrap: wrap; gap: 5px 9px; margin-top: 7px; }
+  .modes label { display: flex; flex-direction: row; align-items: center; gap: 4px; font-size: 10px; font-weight: 400; }
+  button { min-height: 35px; padding: 8px 12px; border: 0; border-radius: 7px; cursor: pointer;
+           background: var(--blue); color: #fff; font-weight: 650; }
+  button:hover:not(:disabled) { background: #1d52c4; }
+  button:disabled { background: #aeb9c9; cursor: not-allowed; }
+  .primary-button { width: 100%; margin: 2px 0 14px; box-shadow: 0 3px 7px #2864df26; }
+  .side-metrics { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+  .side-metrics h3 { margin: 0 0 8px; font-size: 12px; }
+  .metric { display: flex; justify-content: space-between; padding: 3px 0; color: var(--muted); font-size: 10px; }
+  .metric strong { color: var(--ink); font-weight: 650; }
+  #content { min-width: 0; display: flex; flex-direction: column; padding: 0 17px 16px; overflow: hidden; }
+  .tabbar { min-height: 54px; display: flex; align-items: stretch; gap: 4px; border-bottom: 1px solid var(--line); }
+  .tab-button { display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; border: 0;
+                border-radius: 0; background: transparent; color: #58667a; font-size: 11px; font-weight: 500; }
+  .tab-button:hover:not(:disabled) { background: transparent; color: var(--blue); }
+  .tab-button.active { border-bottom: 2px solid var(--blue); color: #24344b; }
+  .tab-view { display: none; min-height: 0; flex: 1; overflow: auto; padding-top: 12px; }
+  .tab-view.active { display: block; }
+  .route-grid { height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(340px, .9fr) minmax(430px, 1.1fr); gap: 15px; }
+  .surface { min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--line);
+             border-radius: 11px; background: var(--panel); box-shadow: 0 2px 7px #18294008; }
+  .map-surface { display: flex; flex-direction: column; }
+  .surface-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+                     min-height: 51px; padding: 0 15px; border-bottom: 1px solid #edf0f4; }
+  .surface-heading h2 { margin: 0; font-size: 13px; }
+  .surface-heading span { color: var(--muted); font-size: 10px; }
+  .map-wrap { position: relative; flex: 1; min-height: 360px; margin: 11px; overflow: hidden;
+              border: 1px solid #e1e6ed; border-radius: 8px; background: #e8edf1; }
+  #map { position: absolute; inset: 0; height: 100%; width: 100%; }
+  .map-legend { position: absolute; z-index: 500; right: 10px; bottom: 10px; display: grid; gap: 5px;
+                padding: 9px 11px; border: 1px solid #e0e5ec; border-radius: 8px;
+                background: #fffffff2; box-shadow: 0 2px 8px #17233818; font-size: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 7px; }
+  .legend-line { width: 18px; height: 3px; border-radius: 2px; background: var(--legend-color); }
+  .legend-line.walk { height: 0; border-top: 2px dashed var(--legend-color); background: none; }
+  .plans-surface { display: flex; flex-direction: column; }
+  #status { padding: 0 15px; }
+  #results { overflow-y: auto; padding: 0 13px 12px; }
+  .banner { background: #fff8e7; border: 1px solid #f2dda0; border-radius: 7px; padding: 7px 9px;
+            color: #665223; font-size: 10px; margin: 9px 0; }
+  .card { border: 1px solid #dce3eb; border-radius: 9px; padding: 11px 12px; margin: 9px 0;
+          cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .card:hover { border-color: #aabbd1; }
+  .card.selected { border-color: #7ca2eb; background: #f3f7ff; box-shadow: 0 0 0 2px #2864df12; }
+  .card h3 { margin: 0 0 7px; font-size: 11px; font-weight: 700; }
+  .chip { display: inline-block; padding: 2px 7px; border-radius: 5px; color: #fff; font-size: 9px;
+          margin: 0 4px 4px 0; }
+  .card ul { margin: 5px 0; padding-left: 16px; color: #425067; font-size: 10px; }
+  .card li { padding: 2px 0; }
+  .card pre { white-space: pre-wrap; font: inherit; font-size: 10px; color: #46556b;
+              background: #f5f7fa; padding: 7px; border-radius: 6px; margin: 7px 0 0; }
+  .card .muted { padding-top: 4px; }
+  .note { font-size: 10px; margin: 5px 0; }
   .error { color: #b00020; }
-  .muted { color: #6b7385; font-size: 12px; }
-  @media (max-width: 800px) {
-    main { grid-template-columns: 1fr; grid-template-rows: auto 50vh; height: auto; }
-    #panel { border-right: 0; }
+  .muted { color: var(--muted); font-size: 10px; }
+  .tag { display: inline-flex; padding: 3px 7px; border: 1px solid #d7e1ef; border-radius: 12px;
+         background: #f4f8fd; color: #385474; font-size: 9px; margin: 3px 4px 0 0; }
+  .status-good { color: #237357; }
+  .sim-layout, .info-layout { max-width: 1100px; margin: 4px auto; }
+  .sim-controls { padding: 16px; }
+  .sim-controls .row { grid-template-columns: repeat(2, minmax(160px, 1fr)); }
+  .info-card { margin-bottom: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .info-card h2, .info-card h3 { margin: 0 0 8px; font-size: 14px; }
+  .info-card p { color: var(--muted); font-size: 12px; }
+  .architecture-grid { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: 10px; }
+  .architecture-grid .info-card { margin: 0; }
+  .leaflet-tooltip { padding: 3px 7px; border-radius: 5px; font-size: 11px; }
+  @media (max-width: 1100px) {
+    main { grid-template-columns: 235px minmax(0, 1fr); }
+    .route-grid { grid-template-columns: minmax(300px, .85fr) minmax(350px, 1.15fr); gap: 10px; }
+    #content { padding-right: 10px; padding-left: 10px; }
+  }
+  @media (max-width: 850px) {
+    main { height: auto; min-height: calc(100vh - 74px); grid-template-columns: 1fr; }
+    #panel { border-right: 0; border-bottom: 1px solid var(--line); }
+    #content { min-height: 100vh; overflow: visible; }
+    .route-grid { height: auto; grid-template-columns: 1fr; }
+    .map-surface { min-height: 460px; }
+    .plans-surface { max-height: 760px; min-height: 400px; }
+    .top-meta { gap: 8px; }
+  }
+  @media (max-width: 560px) {
+    .topbar { align-items: flex-start; flex-direction: column; gap: 8px; padding: 12px 14px; }
+    .brand { min-width: 0; flex-wrap: wrap; }
+    .top-meta { flex-wrap: wrap; }
+    main { min-height: 0; }
+    #content { padding: 0 8px 10px; }
+    .tabbar { min-height: 48px; overflow-x: auto; }
+    .tab-button { flex: 0 0 auto; padding: 0 9px; font-size: 10px; }
+    .map-surface { min-height: 380px; }
+    .sim-controls .row, .architecture-grid { grid-template-columns: 1fr; }
   }
 </style>
 </head>
 <body>
-<header><h1>NEXUS-Mobility</h1><span>South Bengaluru corridor pilot</span></header>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">▤</div>
+    <div><h1>NEXUS-Mobility</h1><p>A Multi-Agent Cooperative Decision-Making System for Adaptive Urban Transportation</p></div>
+    <span class="system-pill">System Ready · Mesa 3.5.1</span>
+  </div>
+  <div class="top-meta"><span id="clock">◷ --:--</span><span>ϟ Seeded Agent Engine</span><span>⌖ South Bengaluru Pilot</span></div>
+</header>
 <main>
   <section id="panel">
+    <h2>Trip Configuration</h2>
     <form id="form">
       <fieldset>
         <legend>Trip</legend>
-        <div class="row">
-          <label>From <select id="origin"></select></label>
-          <label>To <select id="destination"></select></label>
-        </div>
-        <div class="row">
-          <label>Depart <input id="depart" type="time" value="12:00"></label>
-          <label>Preference <select id="preset"></select></label>
-        </div>
-        <div class="row">
-          <label>Arrive by (optional) <input id="arrive_by" type="time"></label>
-          <span class="muted">Reliability estimates are simulated.</span>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Limits (blank = no limit)</legend>
-        <div class="row">
-          <label>Max budget (Rs) <input id="max_budget" type="number" min="0" step="1"></label>
-          <label>Max time (min) <input id="max_time_min" type="number" min="0" step="1"></label>
-        </div>
-        <div class="row">
-          <label>Max transfers <input id="max_transfers" type="number" min="0" step="1"></label>
-          <label>Walking limit (min) <input id="walk_limit_min" type="number" min="0" step="1"></label>
-        </div>
-        <div class="muted">Avoid these modes:</div>
-        <div class="modes" id="modes"></div>
+        <div class="row"><label>Origin <select id="origin"></select></label></div>
+        <div class="row"><label>Destination <select id="destination"></select></label></div>
+        <div class="row"><label>Priority Preset <select id="preset"></select></label></div>
       </fieldset>
       <fieldset>
         <legend>Conditions</legend>
-        <div class="row">
-          <label>Weather <select id="weather"></select></label>
-          <label>Traffic <span id="traffic_text">0.0</span>
-            <input id="traffic_level" type="range" min="0" max="1" step="0.1" value="0"></label>
-        </div>
-        <div class="row">
-          <label>Crowding <span id="crowding_text">0.0</span>
-            <input id="crowding_level" type="range" min="0" max="1" step="0.1" value="0"></label>
-          <label class="modes"><input id="dislikes_crowding" type="checkbox"> I dislike crowds</label>
-        </div>
-        <div class="row">
-          <label>Seed <input id="seed" type="number" min="0" step="1" value="0"></label>
-        </div>
+        <div class="row"><label>Weather <select id="weather"></select></label></div>
+        <div class="row"><label>Traffic Level <span class="range-line"><span>Low Traffic</span><strong id="traffic_text">0.0</strong></span>
+          <input id="traffic_level" type="range" min="0" max="1" step="0.1" value="0"></label></div>
+        <div class="row"><label>Crowding Level <span class="range-line"><span>Low Crowding</span><strong id="crowding_text">0.0</strong></span>
+          <input id="crowding_level" type="range" min="0" max="1" step="0.1" value="0"></label>
+          <label class="modes"><input id="dislikes_crowding" type="checkbox"> I dislike crowds</label></div>
       </fieldset>
-      <button id="go" type="submit">Plan my journey</button>
+      <fieldset>
+        <legend>Limits</legend>
+        <div class="row"><label>Max Budget (Rs) <input id="max_budget" type="number" min="0" step="1" placeholder="No limit"></label></div>
+        <div class="row"><label>Max Time (min) <input id="max_time_min" type="number" min="0" step="1" placeholder="No limit"></label></div>
+        <div class="row"><label>Max Transfers <input id="max_transfers" type="number" min="0" step="1" placeholder="No limit"></label></div>
+        <div class="row"><label>Walking Limit (min) <input id="walk_limit_min" type="number" min="0" step="1" placeholder="No limit"></label></div>
+        <label>Avoid these modes</label><div class="modes" id="modes"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Departure</legend>
+        <div class="row"><label>Depart <input id="depart" type="time" value="12:00"></label></div>
+        <div class="row"><label>Arrive by (optional) <input id="arrive_by" type="time"></label></div>
+        <div class="row"><label>Random Seed <input id="seed" type="number" min="0" step="1" value="0"></label></div>
+        <p class="muted">Reliability ranges are simulated.</p>
+      </fieldset>
+      <button class="primary-button" id="go" type="submit">➤ &nbsp;Plan Journey</button>
     </form>
-    <div id="status" class="muted"></div>
-    <div id="results"></div>
-    <fieldset style="margin-top:12px">
-      <legend>Journey simulation</legend>
-      <div class="row">
-        <button id="simulation_start" type="button" disabled>Start selected plan</button>
-        <button id="simulation_step" type="button" disabled>Advance 1 min</button>
-      </div>
-      <div class="row">
-        <label>Event <select id="simulation_cause">
-          <option value="rain">Rain</option><option value="delay">Delay</option>
-          <option value="closure">Closure</option><option value="surge">Surge</option>
-        </select></label>
-        <label>Target (mode, route or edge) <input id="simulation_target" value="metro"></label>
-      </div>
-      <div class="row">
-        <label>Delay min / severity / surge multiplier
-          <input id="simulation_value" type="number" min="0" step="0.1" value="1"></label>
-        <button id="simulation_inject" type="button" disabled>Inject event</button>
-      </div>
-      <div id="simulation_status" class="muted">Plan a journey, then start one of its options.</div>
-    </fieldset>
+    <div class="side-metrics">
+      <h3>Mesa Engine Metrics</h3>
+      <div class="metric"><span>Agents active</span><strong id="metric_agents">—</strong></div>
+      <div class="metric"><span>CFP Messages</span><strong id="metric_messages">—</strong></div>
+      <div class="metric"><span>Negotiation Rounds</span><strong id="metric_rounds">—</strong></div>
+    </div>
   </section>
-  <div id="map"></div>
+  <section id="content">
+    <nav class="tabbar" aria-label="Main navigation">
+      <button class="tab-button active" data-tab="route-view">▣ &nbsp;Route Planner &amp; Map</button>
+      <button class="tab-button" data-tab="simulation-view">◉ &nbsp;Live Mesa Simulation</button>
+      <button class="tab-button" data-tab="benchmarks-view">▥ &nbsp;AI Benchmarks</button>
+      <button class="tab-button" data-tab="architecture-view">♧ &nbsp;Architecture</button>
+    </nav>
+    <section class="tab-view active" id="route-view">
+      <div class="route-grid">
+        <section class="surface map-surface">
+          <div class="surface-heading"><h2>Map View</h2><span>South Bengaluru</span></div>
+          <div class="map-wrap">
+            <div id="map"></div>
+            <div class="map-legend">
+              <div class="legend-item"><span class="legend-line" style="--legend-color:#6b46c1"></span>Metro</div>
+              <div class="legend-item"><span class="legend-line" style="--legend-color:#2f855a"></span>Bus</div>
+              <div class="legend-item"><span class="legend-line" style="--legend-color:#d69e2e"></span>Auto</div>
+              <div class="legend-item"><span class="legend-line" style="--legend-color:#dd6b20"></span>Bike taxi</div>
+              <div class="legend-item"><span class="legend-line" style="--legend-color:#1a202c"></span>Cab</div>
+              <div class="legend-item"><span class="legend-line walk" style="--legend-color:#6b7385"></span>Walk</div>
+            </div>
+          </div>
+        </section>
+        <section class="surface plans-surface">
+          <div class="surface-heading"><div><h2 id="plans_heading">Ranked Plans</h2><span id="plans_subheading">Plan a trip to compare feasible options</span></div>
+            <button id="simulation_start" type="button" disabled>Start selected plan</button></div>
+          <div id="status" class="muted"></div>
+          <div id="results"></div>
+        </section>
+      </div>
+    </section>
+    <section class="tab-view" id="simulation-view">
+      <div class="sim-layout">
+        <section class="surface sim-controls">
+          <div class="surface-heading"><h2>Live Mesa Journey Simulation</h2><span>Seeded trip execution</span></div>
+          <p class="muted">Start a plan from Route Planner, then advance the journey and inject an event.</p>
+          <div class="row"><button id="simulation_step" type="button" disabled>Advance 1 min</button></div>
+          <div class="row">
+            <label>Event <select id="simulation_cause">
+              <option value="rain">Rain</option><option value="delay">Delay</option>
+              <option value="closure">Closure</option><option value="surge">Surge</option>
+            </select></label>
+            <label>Target (mode, route or edge) <input id="simulation_target" value="metro"></label>
+          </div>
+          <div class="row">
+            <label>Delay min / rain severity / surge multiplier
+              <input id="simulation_value" type="number" min="0" step="0.1" value="1"></label>
+            <button id="simulation_inject" type="button" disabled>Inject event</button>
+          </div>
+          <div id="simulation_status" class="note">No active simulation.</div>
+        </section>
+      </div>
+    </section>
+    <section class="tab-view" id="benchmarks-view">
+      <div class="info-layout">
+        <section class="info-card"><h2>AI Benchmarks</h2>
+          <p>The M6 experiment runner and result charts are not built yet. Planned comparisons are C0–C4 and centralized control (CC), using shared trip pairs and seeds.</p>
+          <span class="tag">M6 · Planned</span><span class="tag">10 seeds per scenario</span>
+        </section>
+      </div>
+    </section>
+    <section class="tab-view" id="architecture-view">
+      <div class="info-layout">
+        <section class="info-card"><h2>System Architecture</h2>
+          <p>Trip requests enter the FastAPI service, which creates a seeded Mesa model. The Commuter agent requests offers from bus, metro, auto, and on-demand service agents. Candidate plans are checked by the constraint engine, ranked, and shown with route geometry and reliability estimates.</p>
+          <div class="architecture-grid">
+            <article class="info-card"><h3>Web interface</h3><p>Plain JavaScript, Leaflet, OpenStreetMap tiles.</p></article>
+            <article class="info-card"><h3>Agent layer</h3><p>Mesa model, Commuter, and mode-specific service agents.</p></article>
+            <article class="info-card"><h3>Planning engine</h3><p>Graph search, constraints, rules, scoring, and seeded reliability.</p></article>
+          </div>
+        </section>
+      </div>
+    </section>
+  </section>
 </main>
 <script src="/static/leaflet.js"></script>
 <script>
@@ -189,6 +325,18 @@ async function init() {
   }
 }
 
+document.querySelectorAll('.tab-button').forEach(button => button.addEventListener('click', () => {
+  document.querySelectorAll('.tab-button').forEach(tab => tab.classList.toggle('active', tab === button));
+  document.querySelectorAll('.tab-view').forEach(view => view.classList.toggle('active', view.id === button.dataset.tab));
+  if (button.dataset.tab === 'route-view') setTimeout(() => map.invalidateSize(), 0);
+}));
+
+function updateClock() {
+  $('clock').textContent = '◷ ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+updateClock();
+setInterval(updateClock, 30000);
+
 function clearMap() {
   planLayers.forEach(group => group.forEach(l => l.remove()));
   planLayers = [];
@@ -223,6 +371,10 @@ function planCard(plan, index) {
   const chips = el('div', {});
   plan.modes.forEach(m => chips.append(el('span', { className: 'chip', textContent: NAMES[m] || m,
                                                     style: 'background:' + (COLORS[m] || '#333') })));
+  const badges = el('div', {});
+  Object.entries(plan.rules_fired || {}).forEach(([rule, count]) =>
+    badges.append(el('span', { className: 'tag', textContent: `${rule} ×${count}` })));
+  (plan.flags || []).forEach(flag => badges.append(el('span', { className: 'tag', textContent: flag })));
   const legs = el('ul', {});
   plan.legs.forEach(leg => legs.append(el('li', {
     textContent: `${NAMES[leg.mode] || leg.mode}${leg.route_id ? ' ' + leg.route_id : ''}: ` +
@@ -250,21 +402,30 @@ function planCard(plan, index) {
     ).join('; ');
     return `Fallback at ${fallback.at.name}: continue via ${alternate}.`;
   }).join(' ');
-  const card = el('div', { className: 'card' },
-    el('h3', { textContent: `Option ${plan.rank}: ${plan.total_minutes.toFixed(0)} min, ${plan.fare.text}` }),
-    chips, legs,
+  const card = el('div', { className: 'card', role: 'button', tabIndex: 0 },
+    el('h3', { textContent: `Option ${plan.rank}${index === 0 ? ' · Recommended' : ''} · ${plan.total_minutes.toFixed(0)} min · ${plan.fare.text}` }),
+    chips, badges, legs,
     el('div', { className: 'muted',
       textContent: `${plan.transfers} transfer(s), ${plan.walk_minutes.toFixed(0)} min walking` }),
     el('div', { className: 'muted', textContent: reliabilityText }),
     el('div', { className: 'muted', textContent: fallbackText }),
     el('pre', { textContent: plan.explanation }));
   card.addEventListener('click', () => selectPlan(index));
+  card.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectPlan(index); }
+  });
   return card;
 }
 
 function render(data) {
   const box = $('results');
   box.replaceChildren(el('div', { className: 'banner', textContent: data.banner }));
+  $('plans_heading').textContent = `Ranked Plans (${data.plans.length} options)`;
+  const feasibleCount = data.considered - Object.values(data.rejected).reduce((sum, count) => sum + count, 0);
+  $('plans_subheading').textContent = `${feasibleCount} feasible candidate(s) found`;
+  $('metric_agents').textContent = '5';
+  $('metric_messages').textContent = String(data.message_count);
+  $('metric_rounds').textContent = String(data.sub_cfps);
   if (!data.plans.length) {
     box.append(el('div', { className: 'note error', textContent: 'No feasible plan for these limits.' }));
   }
@@ -273,11 +434,9 @@ function render(data) {
   $('simulation_start').disabled = !latestPlans.length;
   data.suggestions.forEach(s => box.append(el('div', { className: 'note', textContent: s.note })));
   data.what_would_change_this.forEach(h => box.append(el('div', { className: 'note', textContent: h.note })));
-  box.append(el('div', { className: 'muted',
-    textContent: `Agents exchanged ${data.message_count} messages in ${data.sub_cfps} CFP rounds; ` +
-                 `${data.considered} candidate plans were checked.` }));
   drawPlans(data.plans);
   if (data.plans.length) selectPlan(0);
+  document.querySelector('[data-tab="route-view"]').click();
 }
 
 async function simulationRequest(path, body) {
@@ -313,6 +472,7 @@ $('simulation_start').addEventListener('click', async () => {
       traffic_level: Number($('traffic_level').value), weather: $('weather').value,
     });
     renderSimulation(state);
+    document.querySelector('[data-tab="simulation-view"]').click();
   } catch (error) {
     $('simulation_status').textContent = 'Simulation error: ' + error.message;
   }
