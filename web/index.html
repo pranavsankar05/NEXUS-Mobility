@@ -921,10 +921,10 @@ function setBasemap() {
   if (!map) return;
   if (baseLayer) map.removeLayer(baseLayer);
   const dark = document.body.classList.contains('dark-mode');
-  const style = dark ? 'dark_all' : 'light_all';
-  baseLayer = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png`, {
-    subdomains: 'abcd', maxZoom: 18,
-    attribution: '© OpenStreetMap contributors © CARTO',
+  const style = dark ? 'World_Dark_Gray_Base' : 'World_Light_Gray_Base';
+  baseLayer = L.tileLayer(`https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/${style}/MapServer/tile/{z}/{y}/{x}`, {
+    maxZoom: 18,
+    attribution: 'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community',
   }).addTo(map);
 }
 function setTheme(dark) {
