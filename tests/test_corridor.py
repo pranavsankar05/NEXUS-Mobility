@@ -1,17 +1,21 @@
 import pytest
 
 from nexus.corridor import (
+    ASSUMPTION,
+    BUS_AVG_KMPH,
+    BUS_ROUTES,
     LINES,
     METRO_AVG_KMPH,
     PLACES,
+    SOURCED,
     STATIONS,
     WALK_MAX_KM,
     build_corridor_graph,
     build_metro_fares,
     metro_fare_for_km,
 )
-from nexus.csp import PlanningContext, Request
-from nexus.fares import METRO_FARE_VALUES
+from nexus.csp import PlanningContext, Request, make_plan
+from nexus.fares import METRO_FARE_VALUES, bus_fare
 from nexus.graph import ROAD_SUBMODES, Graph
 from nexus.model import NexusModel
 from nexus.search import TimeModel, dijkstra, time_heuristic
@@ -115,6 +119,115 @@ def test_time_heuristic_never_overestimates_on_the_corridor():
             if a != b:
                 true_cost = dijkstra(GRAPH, a, b, model.step_minutes).cost
                 assert time_heuristic(GRAPH, b, model)(a) <= true_cost + 1e-9, (a, b)
+
+
+# ---- bus routes ------------------------------------------------------
+
+
+def bus_tag(route_id):
+    return route_id.lower().replace("-", "")
+
+
+def test_there_are_six_to_eight_bus_routes_with_unique_ids():
+    ids = [route.route_id for route in BUS_ROUTES]
+    assert 6 <= len(ids) <= 8
+    assert len(set(ids)) == len(ids)
+    assert not {"PINK", "YELLOW"} & set(ids)
+
+
+def test_every_bus_stop_is_an_existing_node_and_a_route_has_two_or_more_stops():
+    node_ids = {n.node_id for n in GRAPH.nodes()}
+    for route in BUS_ROUTES:
+        assert len(route.stops) >= 2, route.route_id
+        assert set(route.stops) <= node_ids, route.route_id
+        assert all(a != b for a, b in zip(route.stops, route.stops[1:])), route.route_id
+        assert len(set(route.stops)) == len(route.stops), route.route_id
+
+
+def test_bus_headways_are_positive_and_each_is_marked_sourced_or_assumption():
+    for route in BUS_ROUTES:
+        assert route.headway_min > 0, route.route_id
+        assert route.headway_status in (SOURCED, ASSUMPTION), route.route_id
+    feeders = [r for r in BUS_ROUTES if r.route_id.startswith("MF-")]
+    assert len(feeders) >= 4
+    assert all(r.headway_min == 10.0 and r.headway_status == SOURCED for r in feeders)
+
+
+def test_bus_edges_follow_the_routes_in_both_directions():
+    for route in BUS_ROUTES:
+        for a, b in zip(route.stops, route.stops[1:]):
+            base = f"bus_{bus_tag(route.route_id)}_{a}_{b}"
+            forward, backward = GRAPH.edge(f"{base}_ab"), GRAPH.edge(f"{base}_ba")
+            assert (forward.src, forward.dst) == (a, b) and (backward.src, backward.dst) == (b, a)
+            assert forward.mode == "bus" and forward.route_id == route.route_id
+            assert forward.headway_min == route.headway_min
+            assert forward.dist_km / forward.ride_min * 60.0 == pytest.approx(BUS_AVG_KMPH)
+
+
+def test_bus_edge_count_matches_the_routes():
+    expected = sum(2 * (len(route.stops) - 1) for route in BUS_ROUTES)
+    assert len([e for e in GRAPH.edges() if e.mode == "bus"]) == expected
+
+
+def test_a_bus_is_slower_than_the_metro_on_the_same_distance():
+    assert BUS_AVG_KMPH < METRO_AVG_KMPH
+
+
+def test_places_without_a_walkable_station_have_a_bus():
+    for place_id in ("p_gottigere", "p_arekere", "p_jp_nagar_6", "p_hsr", "p_koramangala"):
+        assert any(e.mode == "bus" for e in GRAPH.out_edges(place_id)), place_id
+
+
+def test_bus_agent_bids_on_the_corridor():
+    model = NexusModel(PlanningContext(GRAPH, TimeModel(), FARES), seed=1)
+    result = model.commuter.negotiate("p_gottigere", "m_hulimavu", NOON)
+    bus_bids = [bid for bid in result.bids if bid.sender == "Bus"]
+    assert len(bus_bids) == 1
+    bid = bus_bids[0]
+    assert bid.edge_ids == ("bus_mf18_m_hulimavu_p_gottigere_ba",)
+    edge = GRAPH.edge(bid.edge_ids[0])
+    assert bid.fare_high == bus_fare(edge.dist_km).high
+    assert bid.minutes == pytest.approx(edge.ride_min + edge.headway_min * TimeModel().wait_fraction)
+
+
+def test_a_two_hop_ride_on_one_route_is_one_leg_priced_on_the_summed_distance():
+    ctx = PlanningContext(GRAPH, TimeModel(), FARES)
+    edges = [
+        GRAPH.edge("bus_mf18_p_bilekahalli_m_hulimavu_ab"),
+        GRAPH.edge("bus_mf18_m_hulimavu_p_gottigere_ab"),
+    ]
+    plan = make_plan(ctx, "p_bilekahalli", NOON, edges)
+    assert plan.modes == ("bus",) and len(plan.legs) == 1
+    assert plan.legs[0].route_id == "MF-18"
+    assert plan.fare.high == bus_fare(sum(e.dist_km for e in edges)).high
+
+
+def test_changing_bus_route_starts_a_new_leg_and_a_new_ticket():
+    ctx = PlanningContext(GRAPH, TimeModel(), FARES)
+    edges = [
+        GRAPH.edge("bus_mf18_m_hulimavu_p_gottigere_ba"),  # Gottigere to Hulimavu
+        GRAPH.edge("bus_mf22hc_m_hulimavu_p_arekere_ab"),  # then another route
+    ]
+    plan = make_plan(ctx, "p_gottigere", NOON, edges)
+    assert plan.modes == ("bus", "bus") and plan.transfers == 1
+    assert plan.fare.high == sum(bus_fare(e.dist_km).high for e in edges)
+
+
+def test_a_place_with_no_walkable_station_gets_a_bus_then_metro_plan():
+    model = NexusModel(PlanningContext(GRAPH, TimeModel(), FARES), seed=1)
+    result = model.commuter.plan_candidates(Request("p_gottigere", "p_madiwala", NOON))
+    assert result.sub_cfps <= 1 + 3 + 3 + 9
+    feeder = [p for p in result.plans if p.modes[0] == "bus" and "metro" in p.modes]
+    assert feeder, "no plan rides a bus to the metro from Gottigere"
+
+
+def test_a_direct_bus_is_far_cheaper_than_an_auto_on_a_feeder_trip():
+    model = NexusModel(PlanningContext(GRAPH, TimeModel(), FARES), seed=1)
+    result = model.commuter.plan_candidates(Request("p_arekere", "m_silkboard", NOON))
+    bus_only = [p for p in result.plans if p.modes == ("bus",)]
+    auto_only = [p for p in result.plans if p.modes == ("auto",)]
+    assert bus_only and auto_only
+    assert min(p.fare.high for p in bus_only) < min(p.fare.high for p in auto_only)
 
 
 # ---- metro fares -----------------------------------------------------

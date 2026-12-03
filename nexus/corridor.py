@@ -11,6 +11,12 @@ SOURCED (web, checked 3 December 2026):
   Metro fare slabs (BMRCL, in force since 9 Feb 2025, the 2026 rise is on hold):
     0-2 km 10, 2-4 km 20, 4-6 km 30, 6-8 km 40, 8-10 km 50, 10-15 km 60, 15-20 km 70,
     20-25 km 80, 25-30 km 90, above 30 km 90.
+  Bus routes (BMTC). Route numbers, end points and the named stops come from news reports
+    (Deccan Herald, Asianet Newsable, Citizen Matters, see the handoff source list):
+    the Pink line feeders MF-18, MF-18J, MF-18JT, MF-18JP and MF-22HC (launched 14 Nov 2026,
+    peak frequency about 10 min) and the older routes 500KG, 201MD and 343K.
+  Bus speed: a press report (The Hindu, quoted by Swarajya) put the BMTC average at about
+    12 km/h. That is the figure used. The report is older and its date was not checked.
 
 NOT VERIFIED (TODO-VERIFY, every one is a flagged assumption):
   COORDINATES      approximate (about 300 m), typed from memory. Check each on OpenStreetMap.
@@ -22,15 +28,33 @@ NOT VERIFIED (TODO-VERIFY, every one is a flagged assumption):
                    is an assumption.
   Headways         weekday peak values. Off-peak and weekend values are not modelled yet.
   Metro speed      average of the whole Yellow line (19.15 km in 35 min), used for every hop.
+  BUS STOPS        a bus stops only at the 20 existing nodes (landmarks and metro stations),
+                   not at its real intermediate stops. Where a news report names a stop that
+                   is not one of the 20 nodes, the route is cut at the last node it reaches
+                   (for example MF-18J ends at JP Nagar 6th Phase, not Uttarahalli).
+  BUS STOP ORDER   rings (MF-18JT, MF-18JP) are modelled as a line served both ways.
+                   MF-22HC intermediate stops (Vijaya Bank Layout, Kodichikkanahalli) are
+                   mapped to the nearest nodes, Arekere and Bommanahalli.
+  BUS ROUTES       500KG, 201MD and 343K come from older articles. Check they still run
+                   and that the mapped stops are right.
+  BUS HEADWAYS     MF routes: about 10 min at peak (sourced for the feeders in general, not
+                   per route). 201MD: about 30 min (older article). 500KG 20 min and
+                   343K 15 min are ASSUMPTIONS.
+  BUS SPEED        12 km/h is a whole-network average that already includes stops. It is
+                   applied to circuity-adjusted distance on every bus hop.
+  BUS TO METRO     a station has transfer_time_min 0 (except Jayadeva), so stepping from a
+                   feeder bus onto a train costs only the train wait. Probably optimistic.
+  BUS FARE         the ordinary chart is applied to every route, feeders included.
 
-Not modelled yet: bus routes (next step), Green line, real route geometry, and one joint
-fare for a Pink to Yellow journey (make_plan prices each line as its own leg, so such a
-trip is priced as two tickets).
+Not modelled yet: Green line, real route geometry, and one joint fare for a Pink to Yellow
+journey (make_plan prices each line as its own leg, so such a trip is priced as two tickets).
+Bus stop nodes of their own (kind "bus_stop") are not used; see BUS STOPS above.
 
 Stations are nodes of kind "metro_station", landmarks are "place". Run
 `python -m nexus.corridor` from the repo root to write data/network.json.
 """
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Tuple
 
@@ -43,6 +67,7 @@ METRO_AVG_KMPH = 19.15 / 35.0 * 60.0  # sourced: whole Yellow line in about 35 m
 HEADWAY_MIN = {"PINK": 8.0, "YELLOW": 5.5}  # weekday peak, sourced
 JAYADEVA_TRANSFER_MIN = 5.0  # ASSUMPTION
 TRANSFER_MIN = {"m_jayadeva": JAYADEVA_TRANSFER_MIN}
+BUS_AVG_KMPH = 12.0  # sourced: BMTC average speed in an older press report, date not checked
 
 # (node_id, name, lat, lon, zone_id). Coordinates are APPROXIMATE.
 STATIONS = [
@@ -77,6 +102,55 @@ LINES = {
     "PINK": ("m_kalena", "m_hulimavu", "m_iimb", "m_jpnagar4", "m_jayadeva", "m_tavarekere"),
     "YELLOW": ("m_rvroad", "m_ragigudda", "m_jayadeva", "m_btm", "m_silkboard", "m_bommanahalli"),
 }
+
+SOURCED = "SOURCED"
+ASSUMPTION = "ASSUMPTION"
+
+
+@dataclass(frozen=True)
+class BusRoute:
+    route_id: str
+    stops: Tuple[str, ...]  # node ids in order; the route runs both ways
+    headway_min: float
+    headway_status: str  # SOURCED or ASSUMPTION
+    note: str = ""
+
+
+# BMTC routes mapped onto the 20 nodes. See the module docstring for every simplification.
+BUS_ROUTES = (
+    BusRoute(
+        "MF-18", ("m_rvroad", "p_jayanagar_4", "p_bilekahalli", "m_hulimavu", "p_gottigere"),
+        10.0, SOURCED, "Banashankari to Koli Farm Gate; cut to the nodes it passes",
+    ),
+    BusRoute(
+        "MF-18J", ("m_jayadeva", "p_jp_nagar_6"),
+        10.0, SOURCED, "Jayadeva Hospital to Uttarahalli; cut at JP Nagar 6th Phase",
+    ),
+    BusRoute(
+        "MF-18JT", ("m_jayadeva", "p_dairy_circle", "m_tavarekere", "m_btm"),
+        10.0, SOURCED, "ring via Dairy Circle, Tavarekere, BTM 16th Main; modelled as a line",
+    ),
+    BusRoute(
+        "MF-18JP", ("m_jpnagar4", "p_arekere", "p_bilekahalli"),
+        10.0, SOURCED, "ring via Puttenahalli, Arekere Gate, Bilekahalli; modelled as a line",
+    ),
+    BusRoute(
+        "MF-22HC", ("m_hulimavu", "p_arekere", "m_bommanahalli", "m_silkboard"),
+        10.0, SOURCED, "Hulimavu Gate to Central Silk Board; middle stops mapped to nodes",
+    ),
+    BusRoute(
+        "500KG", ("p_gottigere", "m_jayadeva", "m_btm", "p_hsr"),
+        20.0, ASSUMPTION, "Gottigere to ITPL via Jayadeva, BTM, Agara; cut at HSR Layout",
+    ),
+    BusRoute(
+        "201MD", ("p_jp_nagar_6", "m_silkboard", "p_koramangala"),
+        30.0, SOURCED, "JP Nagar 6th Phase to Domlur via Silk Board; older article, every 30 min",
+    ),
+    BusRoute(
+        "343K", ("p_jayanagar_4", "m_btm", "m_silkboard", "m_bommanahalli"),
+        15.0, ASSUMPTION, "Majestic to Begur via Jayanagar, BTM, Silk Board; cut at Bommanahalli",
+    ),
+)
 
 # (upper edge in km, fare in rupees). Above the last edge the fare is still 90.
 METRO_SLABS = (
@@ -121,6 +195,15 @@ def build_corridor_graph() -> Graph:
             graph.add_edge_pair(
                 f"metro_{line.lower()}_{a}_{b}", a, b, "metro", dist,
                 route_id=line, ride_min=dist / METRO_AVG_KMPH * 60.0, headway_min=HEADWAY_MIN[line],
+            )
+    for route in BUS_ROUTES:
+        tag = route.route_id.lower().replace("-", "")
+        for a, b in zip(route.stops, route.stops[1:]):
+            dist = km(a, b) * CIRCUITY
+            graph.add_edge_pair(
+                f"bus_{tag}_{a}_{b}", a, b, "bus", dist,
+                route_id=route.route_id, ride_min=dist / BUS_AVG_KMPH * 60.0,
+                headway_min=route.headway_min,
             )
     for place_id, *_ in PLACES:
         for station_id, *_ in STATIONS:
