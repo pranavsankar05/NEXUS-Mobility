@@ -156,7 +156,7 @@
     padding: 11px 13px; border: 1px solid #ffffff9c; border-radius: 12px;
     background: rgba(250, 252, 255, .76); box-shadow: 0 8px 24px #16283a22;
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-size: 10px; }
-  .map-zoom { position: absolute; z-index: 600; top: 88px; left: calc(50% - 220px); display: grid;
+  .map-zoom { position: absolute; z-index: 600; top: 88px; left: max(calc(30vw + 34px), calc(50% - 220px)); display: grid;
     overflow: hidden; border: 1px solid #ffffffa8; border-radius: 11px; background: #ffffffc7;
     box-shadow: 0 5px 18px #17233820; backdrop-filter: blur(12px); }
   .map-zoom button { width: 36px; min-height: 35px; padding: 0; border-radius: 0; background: transparent;
@@ -269,6 +269,106 @@
     .conditions-grid { grid-template-columns: 1fr; }
     .conditions-grid .wide { grid-column: auto; }
   }
+  /* Reference pass: centered navigation, minimal journey form, route list with clear CTA. */
+  .topbar { justify-content: flex-start; min-height: 68px; color: #172235;
+    border-color: #ffffffc7; background: rgba(248, 251, 255, .84); box-shadow: 0 14px 36px #182a3b20; }
+  .brand-mark { border-color: #121820; background: #121820; color: #fff; }
+  .brand h1 { color: #151b25; }
+  .brand p { color: #647084; }
+  .system-pill { border-color: #7ecbb34d; background: #dff4ec; color: #24745c; }
+  .top-meta { color: #536174; }
+  .topbar .tabbar { position: absolute; left: 50%; top: 50%; width: max-content; max-width: 42%;
+    transform: translate(-50%, -50%); margin: 0; padding: 4px; border: 1px solid #d9e1eb;
+    border-radius: 13px; background: #e9eef4c7; }
+  .topbar .tab-button { color: #5a687b; padding: 0 13px; font-size: 11px; }
+  .topbar .tab-button.active { background: #fffffff2; color: #182335; box-shadow: 0 2px 7px #20314816; }
+  .top-meta { margin-left: auto; }
+  #panel, #content { top: 14vh; bottom: auto; border-radius: 22px; }
+  #panel { width: min(30vw, 420px); max-height: 76vh; padding: 22px 22px 18px; }
+  #content { width: min(33vw, 500px); height: 72vh; display: flex; padding: 0 20px 18px; }
+  #panel h2 { font-size: 25px; line-height: 1.1; letter-spacing: -.8px; }
+  #panel .panel-intro { margin: 7px 0 21px; font-size: 13px; line-height: 1.5; }
+  #panel .trip-section { border: 0; margin-bottom: 12px; padding: 0; }
+  #panel .trip-section legend { display: none; }
+  #panel label { gap: 7px; font-size: 11px; font-weight: 700; }
+  #panel input:not([type=range]):not([type=checkbox]), #panel select { min-height: 47px; border-radius: 13px; font-size: 13px; }
+  #panel .row { margin-bottom: 12px; }
+  #panel .conditions-grid { gap: 3px 12px; }
+  #panel .panel-eyebrow { margin: 1px 0 10px; color: #56657a; font-size: 10px; font-weight: 800;
+    letter-spacing: .12em; text-transform: uppercase; }
+  #panel .primary-button { min-height: 52px; margin: 7px 0 0; border-radius: 14px;
+    background: linear-gradient(120deg, #111318, #292d34); box-shadow: 0 12px 25px #15191f30;
+    font-size: 14px; }
+  #panel .primary-button:hover:not(:disabled) { background: #090b0e; }
+  .condition-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; color: #5e6b7c; font-size: 10px; }
+  .condition-summary span { display: inline-flex; align-items: center; gap: 4px; }
+  .condition-summary span + span::before { color: #96a1af; content: '•'; margin-right: 2px; }
+  .advanced-settings { margin-top: 13px; border-top: 1px solid #64748b25; padding-top: 11px; }
+  .advanced-settings summary { cursor: pointer; color: #4c5d73; font-size: 11px; font-weight: 700; }
+  .advanced-settings[open] summary { margin-bottom: 12px; }
+  .advanced-settings .trip-section { padding-bottom: 7px !important; margin-bottom: 7px !important; }
+  .side-metrics { margin-top: 14px; padding-top: 11px; }
+  #content .tabbar { display: none; }
+  #content .tab-view { flex: 1; }
+  .surface-heading { min-height: 76px; padding: 4px 2px 13px; }
+  .surface-heading h2 { font-size: 23px; letter-spacing: -.5px; }
+  .surface-heading span { color: #67758a; font-size: 12px; }
+  .surface-heading .plan-count { padding: 8px 12px; border-radius: 20px; background: #17202d0d;
+    color: #344255; font-size: 11px; font-weight: 750; white-space: nowrap; }
+  #status { padding: 3px 2px; }
+  #results { flex: 1; padding: 4px 1px 12px; }
+  .card { position: relative; padding: 18px 17px; margin: 10px 0; border: 1px solid #26364b1c;
+    border-radius: 16px; background: #ffffffad; box-shadow: 0 7px 20px #1d30450c; }
+  .card h3 { margin-bottom: 10px; font-size: 12px; }
+  .card .chip { margin-right: 5px; margin-bottom: 7px; padding: 4px 8px; border-radius: 7px; font-size: 9px; }
+  .route-details { margin-top: 8px; border-top: 1px solid #64748b1a; padding-top: 8px; }
+  .route-details summary { cursor: pointer; color: #5c6b7e; font-size: 10px; font-weight: 650; }
+  .route-details[open] summary { margin-bottom: 7px; }
+  .card.selected { border-color: #242a32a6; background: #ffffffe0; box-shadow: 0 0 0 1px #242a3220, 0 10px 24px #1d304514; }
+  .card.selected::before { position: absolute; top: 15px; bottom: 15px; left: -1px; width: 3px;
+    border-radius: 0 5px 5px 0; background: #171b21; content: ''; }
+  #simulation_start { flex: 0 0 auto; width: 100%; min-height: 54px; margin-top: 8px; border-radius: 14px;
+    background: linear-gradient(120deg, #111318, #292d34); box-shadow: 0 12px 25px #15191f30; font-size: 14px; }
+  #simulation_start:hover:not(:disabled) { background: #090b0e; }
+  #simulation_start:disabled { background: #9aa6b7; }
+  .leaflet-popup-content-wrapper { border-radius: 12px; }
+  @media (max-width: 1000px) {
+    #panel { width: min(34vw, 370px); }
+    #content { width: min(38vw, 440px); }
+    .map-zoom { left: calc(34vw + 34px); }
+    .topbar .tabbar { max-width: 40%; }
+    .topbar .tab-button { padding: 0 8px; font-size: 10px; }
+    .top-meta span:nth-child(2) { display: none; }
+  }
+  @media (max-width: 720px) {
+    .topbar { justify-content: center; }
+    .topbar .brand { max-width: 42%; }
+    .topbar .tabbar { display: flex; left: auto; right: 8px; top: 50%; max-width: 56%;
+      transform: translateY(-50%); }
+    .topbar .tab-button { min-height: 31px; padding: 0 7px; font-size: 9px; }
+    .top-meta { display: none; }
+    #panel { top: 78px; left: 10px; width: min(340px, calc(100vw - 20px)); max-height: 42vh;
+      padding: 15px 16px; border-radius: 17px; }
+    #panel h2 { font-size: 19px; }
+    #panel .panel-intro { margin: 4px 0 10px; font-size: 11px; }
+    #panel input:not([type=range]):not([type=checkbox]), #panel select { min-height: 37px; }
+    #panel .row { margin-bottom: 6px; }
+    #content { top: auto; left: 10px; right: 10px; bottom: 10px; width: auto; height: 42vh;
+      padding: 0 13px 12px; border-radius: 17px; }
+    .surface-heading { min-height: 59px; }
+    .surface-heading h2 { font-size: 17px; }
+    #simulation_start { min-height: 44px; }
+  }
+  @media (max-width: 420px) {
+    .topbar .brand { max-width: 34%; gap: 6px; }
+    .topbar .brand h1 { font-size: 12px; }
+    .topbar .brand-mark { display: none; }
+    .topbar .tabbar { right: 5px; max-width: 64%; }
+    .topbar .tab-button { padding: 0 5px; font-size: 8px; }
+    #panel { max-height: 41vh; }
+    #content { height: 40vh; }
+    .conditions-grid { grid-template-columns: 1fr 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -278,6 +378,12 @@
     <div><h1>NEXUS-Mobility</h1><p>A Multi-Agent Cooperative Decision-Making System for Adaptive Urban Transportation</p></div>
     <span class="system-pill">System Ready · Mesa 3.5.1</span>
   </div>
+  <nav class="tabbar" aria-label="Main navigation">
+    <button class="tab-button active" data-tab="route-view" aria-label="Route planner and map">▣ &nbsp;Plan</button>
+    <button class="tab-button" data-tab="simulation-view" aria-label="Live Mesa simulation">◉ &nbsp;Live</button>
+    <button class="tab-button" data-tab="benchmarks-view" aria-label="AI benchmarks">▥ &nbsp;Insights</button>
+    <button class="tab-button" data-tab="architecture-view" aria-label="System architecture">♧</button>
+  </nav>
   <div class="top-meta"><span id="clock">◷ --:--</span><span>ϟ Seeded Agent Engine</span><span>⌖ South Bengaluru Pilot</span></div>
 </header>
 <main>
@@ -297,13 +403,14 @@
     </div>
   </div>
   <section id="panel">
-    <h2>Plan a journey</h2>
-    <p class="panel-intro">Compare live, multimodal routes across South Bengaluru.</p>
+    <p class="panel-eyebrow">✧ &nbsp;Smart journey planner</p>
+    <h2>Where are you headed?</h2>
+    <p class="panel-intro">Find your best route across Bengaluru.</p>
     <form id="form">
       <fieldset class="trip-section">
         <legend>Route</legend>
-        <div class="row"><label>Origin <select id="origin"></select></label></div>
-        <div class="row"><label>Destination <select id="destination"></select></label></div>
+        <div class="row"><label>From <select id="origin"></select></label></div>
+        <div class="row"><label>To <select id="destination"></select></label></div>
       </fieldset>
       <fieldset class="trip-section">
         <legend>Departure &amp; priority</legend>
@@ -313,6 +420,13 @@
           <div class="row wide"><label>Route priority <select id="preset"></select></label></div>
         </div>
       </fieldset>
+      <button class="primary-button" id="go" type="submit">⌕ &nbsp;Find the best routes</button>
+      <div class="condition-summary" aria-live="polite">
+        <span id="condition_weather">Weather · —</span><span id="condition_traffic">Traffic · Low</span>
+        <span id="condition_crowding">Crowding · Low</span>
+      </div>
+      <details class="advanced-settings">
+        <summary>More options</summary>
       <fieldset class="trip-section">
         <legend>Travel conditions</legend>
         <div class="conditions-grid">
@@ -343,29 +457,26 @@
         </div>
         <p class="muted">Reliability ranges are simulated.</p>
       </fieldset>
-      <button class="primary-button" id="go" type="submit">➤ &nbsp;Plan Journey</button>
+      </details>
     </form>
-    <div class="side-metrics">
-      <h3>Mesa Engine Metrics</h3>
-      <div class="metric"><span>Agents active</span><strong id="metric_agents">—</strong></div>
-      <div class="metric"><span>CFP Messages</span><strong id="metric_messages">—</strong></div>
-      <div class="metric"><span>Negotiation Rounds</span><strong id="metric_rounds">—</strong></div>
-    </div>
+    <details class="advanced-settings engine-settings">
+      <summary>Engine activity</summary>
+      <div class="side-metrics">
+        <div class="metric"><span>Agents active</span><strong id="metric_agents">—</strong></div>
+        <div class="metric"><span>CFP Messages</span><strong id="metric_messages">—</strong></div>
+        <div class="metric"><span>Negotiation Rounds</span><strong id="metric_rounds">—</strong></div>
+      </div>
+    </details>
   </section>
   <section id="content">
-    <nav class="tabbar" aria-label="Main navigation">
-      <button class="tab-button active" data-tab="route-view" aria-label="Route planner and map">▣ &nbsp;Plan</button>
-      <button class="tab-button" data-tab="simulation-view" aria-label="Live Mesa simulation">◉ &nbsp;Simulate</button>
-      <button class="tab-button" data-tab="benchmarks-view" aria-label="AI benchmarks">▥ &nbsp;Benchmarks</button>
-      <button class="tab-button" data-tab="architecture-view" aria-label="System architecture">♧ &nbsp;System</button>
-    </nav>
     <section class="tab-view active" id="route-view">
       <div class="route-grid">
         <section class="surface plans-surface">
-          <div class="surface-heading"><div><h2 id="plans_heading">Ranked Plans</h2><span id="plans_subheading">Plan a trip to compare feasible options</span></div>
-            <button id="simulation_start" type="button" disabled>Start selected plan</button></div>
+          <div class="surface-heading"><div><h2 id="plans_heading">Suggested routes</h2><span id="plans_subheading">Plan a trip to compare your options</span></div>
+            <span class="plan-count" id="plan_count">0 routes</span></div>
           <div id="status" class="muted"></div>
           <div id="results"></div>
+          <button id="simulation_start" type="button" disabled>Start selected journey &nbsp;➜</button>
         </section>
       </div>
     </section>
@@ -433,6 +544,7 @@ document.getElementById('zoom_in').addEventListener('click', () => map.zoomIn())
 document.getElementById('zoom_out').addEventListener('click', () => map.zoomOut());
 let planLayers = [];
 let places = [];
+let placeMarkers = {};
 let latestPlans = [];
 let selectedPlanIndex = 0;
 let activeSimulationId = null;
@@ -470,6 +582,38 @@ function fillSelect(select, values, labelOf) {
   values.forEach(v => select.append(el('option', { value: v.id ?? v, textContent: labelOf(v) })));
 }
 
+function updateEndpointMarkers() {
+  const originId = $('origin').value;
+  const destinationId = $('destination').value;
+  for (const place of places) {
+    const marker = placeMarkers[place.id];
+    if (!marker) continue;
+    const isOrigin = place.id === originId;
+    const isDestination = place.id === destinationId;
+    const selected = isOrigin || isDestination;
+    marker.setRadius(selected ? 8 : 4);
+    marker.setStyle({
+      color: '#ffffff', weight: selected ? 2.5 : 1.5,
+      fillColor: isOrigin ? '#20252d' : isDestination ? '#63a574' : '#73869a',
+      fillOpacity: selected ? 1 : .58,
+    });
+    if (selected) {
+      marker.setTooltipContent(`${isOrigin ? 'Origin' : 'Destination'} · ${place.name}`);
+      marker.openTooltip();
+    } else marker.closeTooltip();
+  }
+}
+
+function updateConditionSummary() {
+  const weather = $('weather').value || 'clear';
+  const traffic = Number($('traffic_level').value || 0);
+  const crowding = Number($('crowding_level').value || 0);
+  const level = value => value < .34 ? 'Low' : value < .67 ? 'Moderate' : 'High';
+  $('condition_weather').textContent = `Weather · ${weather.replace('_', ' ')}`;
+  $('condition_traffic').textContent = `Traffic · ${level(traffic)}`;
+  $('condition_crowding').textContent = `Crowding · ${level(crowding)}`;
+}
+
 async function init() {
   try {
     const [options, placeData] = await Promise.all([
@@ -482,10 +626,17 @@ async function init() {
     fillSelect($('preset'), options.presets, v => v);
     if (options.presets.includes('balanced')) $('preset').value = 'balanced';
     fillSelect($('weather'), options.weather, v => v);
+    updateConditionSummary();
     options.modes.forEach(m => $('modes').append(
       el('label', {}, el('input', { type: 'checkbox', value: m }), NAMES[m] || m)));
-    places.forEach(p => L.circleMarker([p.lat, p.lon], { radius: 6, color: '#1d2330', fillOpacity: .9 })
-      .bindTooltip(p.name).addTo(map));
+    places.forEach(p => {
+      placeMarkers[p.id] = L.circleMarker([p.lat, p.lon], {
+        radius: 4, color: '#ffffff', weight: 1.5, fillColor: '#73869a', fillOpacity: .58,
+      }).bindTooltip(p.name, { direction: 'top', offset: [0, -7] }).addTo(map);
+    });
+    $('origin').addEventListener('change', updateEndpointMarkers);
+    $('destination').addEventListener('change', updateEndpointMarkers);
+    updateEndpointMarkers();
     if (places.length) map.fitBounds(places.map(p => [p.lat, p.lon]), { padding: [40, 40] });
   } catch (e) {
     $('status').textContent = 'Could not load options or places.';
@@ -617,14 +768,17 @@ function planCard(plan, index) {
     ).join('; ');
     return `Fallback at ${fallback.at.name}: continue via ${alternate}.`;
   }).join(' ');
-  const card = el('div', { className: 'card', role: 'button', tabIndex: 0 },
-    el('h3', { textContent: `Option ${plan.rank}${index === 0 ? ' · Recommended' : ''} · ${plan.total_minutes.toFixed(0)} min · ${plan.fare.text}` }),
-    chips, badges, legs,
-    el('div', { className: 'muted',
-      textContent: `${plan.transfers} transfer(s), ${plan.walk_minutes.toFixed(0)} min walking` }),
+  const routeDetails = el('details', { className: 'route-details' },
+    el('summary', { textContent: 'Itinerary & details' }), badges, legs,
     el('div', { className: 'muted', textContent: reliabilityText }),
     el('div', { className: 'muted', textContent: fallbackText }),
     el('pre', { textContent: plan.explanation }));
+  const card = el('article', { className: 'card', role: 'group', tabIndex: 0 },
+    el('h3', { textContent: `Option ${plan.rank}${index === 0 ? ' · Recommended' : ''} · ${plan.total_minutes.toFixed(0)} min · ${plan.fare.text}` }),
+    chips,
+    el('div', { className: 'muted',
+      textContent: `${plan.transfers} transfer(s), ${plan.walk_minutes.toFixed(0)} min walking` }),
+    routeDetails);
   card.addEventListener('click', () => selectPlan(index));
   card.addEventListener('keydown', event => {
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectPlan(index); }
@@ -635,7 +789,8 @@ function planCard(plan, index) {
 function render(data) {
   const box = $('results');
   box.replaceChildren(el('div', { className: 'banner', textContent: data.banner }));
-  $('plans_heading').textContent = `Ranked Plans (${data.plans.length} options)`;
+  $('plans_heading').textContent = 'Suggested routes';
+  $('plan_count').textContent = `${data.plans.length} ${data.plans.length === 1 ? 'route' : 'routes'}`;
   const feasibleCount = data.considered - Object.values(data.rejected).reduce((sum, count) => sum + count, 0);
   $('plans_subheading').textContent = `${feasibleCount} feasible candidate(s) found`;
   $('metric_agents').textContent = '5';
@@ -769,6 +924,7 @@ $('weather_refresh').addEventListener('click', async () => {
     const data = await response.json();
     if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
     $('weather').value = data.weather;
+    updateConditionSummary();
     if (lastPlanRequest) lastPlanRequest.weather = data.weather;
     $('weather_status').textContent =
       `Open-Meteo · ${data.weather.replace('_', ' ')} · ${data.temperature_c}°C · ${data.observed_at}`;
@@ -778,6 +934,9 @@ $('weather_refresh').addEventListener('click', async () => {
 });
 $('traffic_level').addEventListener('input', e => { $('traffic_text').textContent = Number(e.target.value).toFixed(1); });
 $('crowding_level').addEventListener('input', e => { $('crowding_text').textContent = Number(e.target.value).toFixed(1); });
+$('weather').addEventListener('change', updateConditionSummary);
+$('traffic_level').addEventListener('input', updateConditionSummary);
+$('crowding_level').addEventListener('input', updateConditionSummary);
 
 init();
 </script>
