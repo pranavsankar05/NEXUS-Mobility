@@ -23,6 +23,7 @@ from nexus.csp import VEHICLE_MODES, Leg, Plan, PlanningContext, Request
 from nexus.fares import Fare, MetroFareTable
 from nexus.graph import Graph
 from nexus.model import NexusModel
+from nexus.model_config import load_model_settings
 from nexus.planner import format_fare, load_ruleset, load_weights, plan_journey
 from nexus.rules import PRESETS, WEATHER, Situation
 from nexus.search import TimeModel
@@ -114,9 +115,10 @@ def create_app(
     time_model: Optional[TimeModel] = None,
     metro_fares: Optional[MetroFareTable] = None,
 ) -> FastAPI:
+    model_settings = load_model_settings()
     default_corridor = graph is None
     graph = graph if graph is not None else build_corridor_graph()
-    time_model = time_model if time_model is not None else TimeModel()
+    time_model = time_model if time_model is not None else model_settings.time_model
     if metro_fares is None:
         metro_fares = build_metro_fares() if default_corridor else TOY_METRO_FARES
     ruleset = load_ruleset()
@@ -158,6 +160,7 @@ def create_app(
                 graph,
                 replace(time_model, traffic_level=body.traffic_level),
                 metro_fares,
+                surge=model_settings.planning_surge,
             )
             request = Request(
                 origin=body.origin,

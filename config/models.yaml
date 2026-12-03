@@ -1,0 +1,25 @@
+# Default time and app-fare settings for the South Bengaluru pilot.
+# Every value is marked SOURCED or ASSUMPTION; assumptions are intentionally not tuned.
+time_model:
+  walk_kmph: 5.0 # ASSUMPTION: common walking-speed estimate; not locally measured.
+  road_kmph:
+    auto: 25.0 # ASSUMPTION: pilot average speed; no mode-specific local source.
+    bike_taxi: 30.0 # ASSUMPTION: pilot average speed; no mode-specific local source.
+    cab: 28.0 # ASSUMPTION: pilot average speed; no mode-specific local source.
+  pickup_min:
+    auto: 4.0 # ASSUMPTION: fixed expected pickup wait.
+    bike_taxi: 3.0 # ASSUMPTION: fixed expected pickup wait.
+    cab: 5.0 # ASSUMPTION: fixed expected pickup wait.
+  traffic_a: 0.5 # ASSUMPTION: linear traffic delay coefficient; not calibrated.
+  wait_fraction: 0.5 # ASSUMPTION: random passenger arrival gives half-headway expected wait.
+
+app_fare_multipliers:
+  auto_app:
+    low: 1.0 # ASSUMPTION: neutral no-surge lower multiplier; app tariff is not calibrated.
+    high: 1.0 # ASSUMPTION: neutral no-surge upper multiplier; app tariff is not calibrated.
+  bike_taxi:
+    low: 1.0 # ASSUMPTION: neutral no-surge multiplier, matching the previous default.
+    high: 1.0 # ASSUMPTION: neutral no-surge multiplier, matching the previous default.
+  cab:
+    low: 1.0 # ASSUMPTION: neutral no-surge multiplier, matching the previous default.
+    high: 1.0 # ASSUMPTION: neutral no-surge multiplier, matching the previous default.

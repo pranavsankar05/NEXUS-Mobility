@@ -41,12 +41,12 @@ def ride_key(edge: Edge) -> RideKey:
 
 
 def _default_road_kmph() -> Dict[str, float]:
-    # PLACEHOLDER speeds in km/h. Replace with sourced values in config/models.yaml.
+    # Standalone-test defaults; the API loads the same settings from config/models.yaml.
     return {"auto": 25.0, "bike_taxi": 30.0, "cab": 28.0}
 
 
 def _default_pickup_min() -> Dict[str, float]:
-    # PLACEHOLDER pickup waits in minutes. Replace with sourced values in config/models.yaml.
+    # Standalone-test defaults; the API loads the same settings from config/models.yaml.
     return {"auto": 4.0, "bike_taxi": 3.0, "cab": 5.0}
 
 
@@ -55,7 +55,8 @@ class TimeModel:
     """Expected travel minutes per edge (spec section 6).
 
     road minutes = dist_km / speed_kmph * 60 * (1 + traffic_a * traffic_level)
-    All defaults are PLACEHOLDERS for tests, not tuned and not sourced.
+    Direct defaults are PLACEHOLDERS for tests. The API loads its values from
+    config/models.yaml, where each value is marked SOURCED or ASSUMPTION.
     """
 
     walk_kmph: float = 5.0
