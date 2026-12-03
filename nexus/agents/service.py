@@ -19,7 +19,8 @@ Metro stay silent because their fares and times are fixed. ASSUMPTIONS, not from
             under the cap (it commits to no surge above the cap). It cannot shorten the
             trip. Changing the pickup time is not implemented yet.
 
-Random unavailability is not here yet (it needs the seeded streams of spec section 11).
+Seeded unavailability and random declines use independent per-agent, per-minute streams
+from spec section 11. Their outcomes do not depend on CFP call order.
 """
 
 from typing import Callable, Dict, List, Optional, Tuple
@@ -65,6 +66,25 @@ class ServiceAgent(mesa.Agent):
     def step(self) -> None:
         pass  # agents only react to messages in this milestone
 
+    def _seeded_decline(
+        self, minute: float, receiver: str, cfp_id: str
+    ) -> Optional[Decline]:
+        outcome = self.model.random_streams.service_outcome(
+            self.agent_name,
+            minute,
+            self.ctx.service_unavailability_probability,
+            self.ctx.service_decline_probability,
+        )
+        if outcome is None:
+            return None
+        return Decline(
+            minute=minute,
+            sender=self.agent_name,
+            receiver=receiver,
+            cfp_id=cfp_id,
+            reason=f"seeded {outcome}",
+        )
+
     def _route(
         self, network: Graph, label: str, cfp: CFP
     ) -> Tuple[Optional[Plan], str]:
@@ -91,6 +111,9 @@ class ServiceAgent(mesa.Agent):
 
     def handle_cfp(self, cfp: CFP) -> List[Message]:
         self.cfps[cfp.cfp_id] = cfp
+        seeded_decline = self._seeded_decline(cfp.minute, cfp.sender, cfp.cfp_id)
+        if seeded_decline is not None:
+            return [seeded_decline]
         replies: List[Message] = []
         reasons: List[str] = []
         for label, network in self.networks.items():
@@ -123,6 +146,9 @@ class ServiceAgent(mesa.Agent):
         if not self.can_concede:
             return []
         cfp = self.cfps[counter.cfp_id]
+        seeded_decline = self._seeded_decline(counter.minute, counter.sender, counter.cfp_id)
+        if seeded_decline is not None:
+            return [seeded_decline]
         replies: List[Message] = []
         reasons: List[str] = []
         for label, network in self.networks.items():

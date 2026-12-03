@@ -35,6 +35,9 @@ def test_default_app_uses_the_south_bengaluru_corridor():
     )
     assert response.status_code == 200
     assert response.json()["plans"]
+    geometry = corridor_client.get("/geometry").json()
+    assert geometry["lines"]
+    assert geometry["transit"]["metro"] and geometry["transit"]["bus"]
 
 
 def test_plan_returns_ranked_plans_with_legs_and_path():

@@ -88,11 +88,17 @@ class PlanningContext:
     time_model: TimeModel
     metro_fares: Optional[MetroFareTable] = None
     surge: Mapping[str, SurgeRange] = field(default_factory=dict)  # bike_taxi, cab
+    service_unavailability_probability: float = 0.0
+    service_decline_probability: float = 0.0
 
     def __post_init__(self) -> None:
         for mode in self.surge:
             if mode not in ("bike_taxi", "cab"):
                 raise ValueError(f"surge is only defined for bike_taxi and cab, not {mode!r}")
+        for name in ("service_unavailability_probability", "service_decline_probability"):
+            value = getattr(self, name)
+            if not 0.0 <= value <= 1.0:
+                raise ValueError(f"{name} must be between 0 and 1")
 
 
 @dataclass(frozen=True)

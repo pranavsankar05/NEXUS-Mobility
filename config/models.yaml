@@ -23,3 +23,7 @@ app_fare_multipliers:
   cab:
     low: 1.0 # ASSUMPTION: neutral no-surge multiplier, matching the previous default.
     high: 1.0 # ASSUMPTION: neutral no-surge multiplier, matching the previous default.
+
+service_outcomes:
+  unavailability_probability: 0.05 # ASSUMPTION: per-service, per-minute chance of being unavailable.
+  decline_probability: 0.03 # ASSUMPTION: per-service, per-minute chance of declining while available.

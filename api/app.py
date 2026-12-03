@@ -16,11 +16,13 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from nexus.corridor import build_corridor_graph, build_metro_fares
 from nexus.csp import VEHICLE_MODES, Leg, Plan, PlanningContext, Request
 from nexus.fares import Fare, MetroFareTable
+from nexus.geometry import base_map_lines, edge_coordinates, load_route_geometries
 from nexus.graph import Graph
 from nexus.model import NexusModel
 from nexus.model_config import load_model_settings
@@ -73,7 +75,10 @@ def place_json(graph: Graph, node_id: str) -> Dict[str, Any]:
     return {"id": node.node_id, "name": node.name, "lat": node.lat, "lon": node.lon}
 
 
-def leg_json(graph: Graph, leg: Leg) -> Dict[str, Any]:
+def leg_json(graph: Graph, leg: Leg, geometries) -> Dict[str, Any]:
+    path = [[graph.node(leg.start_node).lat, graph.node(leg.start_node).lon]]
+    for edge in leg.edges:
+        path.extend(edge_coordinates(graph, edge, geometries)[1:])
     return {
         "mode": leg.mode,
         "route_id": leg.route_id,
@@ -84,16 +89,15 @@ def leg_json(graph: Graph, leg: Leg) -> Dict[str, Any]:
         "dist_km": leg.dist_km,
         "fare": fare_json(leg.fare),
         "edge_ids": [edge.edge_id for edge in leg.edges],
+        "path": path,
     }
 
 
-def plan_json(graph: Graph, plan: Plan) -> Dict[str, Any]:
+def plan_json(graph: Graph, plan: Plan, geometries) -> Dict[str, Any]:
     origin = graph.node(plan.origin)
     path = [[origin.lat, origin.lon]]
     for leg in plan.legs:
-        for edge in leg.edges:
-            node = graph.node(edge.dst)
-            path.append([node.lat, node.lon])
+        path.extend(leg_json(graph, leg, geometries)["path"][1:])
     return {
         "origin": plan.origin,
         "destination": plan.destination,
@@ -102,7 +106,7 @@ def plan_json(graph: Graph, plan: Plan) -> Dict[str, Any]:
         "transfers": plan.transfers,
         "walk_minutes": plan.walk_minutes,
         "modes": list(plan.modes),
-        "legs": [leg_json(graph, leg) for leg in plan.legs],
+        "legs": [leg_json(graph, leg, geometries) for leg in plan.legs],
         "path": path,
     }
 
@@ -124,8 +128,10 @@ def create_app(
     ruleset = load_ruleset()
     weights = load_weights()
     places = [node.node_id for node in graph.nodes() if node.kind == "place"]
+    geometries = load_route_geometries() if default_corridor else {}
 
     app = FastAPI(title="NEXUS-Mobility")
+    app.mount("/static", StaticFiles(directory=WEB_DIR / "vendor"), name="static")
 
     @app.get("/")
     def get_index() -> FileResponse:
@@ -150,6 +156,14 @@ def create_app(
             out.append({**place_json(graph, node_id), "zone": node.zone_id})
         return {"places": out}
 
+    @app.get("/geometry")
+    def get_geometry() -> Dict[str, Any]:
+        transit = {"bus": [], "metro": []}
+        for edge in graph.edges():
+            if edge.mode in transit and edge.edge_id.endswith("_ab"):
+                transit[edge.mode].append(edge_coordinates(graph, edge, geometries))
+        return {"lines": base_map_lines(geometries), "transit": transit}
+
     @app.post("/plan")
     def post_plan(body: PlanBody) -> Dict[str, Any]:
         for node_id in (body.origin, body.destination):
@@ -161,6 +175,12 @@ def create_app(
                 replace(time_model, traffic_level=body.traffic_level),
                 metro_fares,
                 surge=model_settings.planning_surge,
+                service_unavailability_probability=(
+                    model_settings.service_unavailability_probability if default_corridor else 0.0
+                ),
+                service_decline_probability=(
+                    model_settings.service_decline_probability if default_corridor else 0.0
+                ),
             )
             request = Request(
                 origin=body.origin,
@@ -194,7 +214,7 @@ def create_app(
             plans.append(
                 {
                     "rank": position,
-                    **plan_json(graph, scored.plan),
+                    **plan_json(graph, scored.plan, geometries),
                     "score": scored.score,
                     "main_mode": scored.main_mode,
                     "explanation": explanation.text,
@@ -208,7 +228,7 @@ def create_app(
             )
         suggestions = [
             {
-                "plan": plan_json(graph, suggestion.scored.plan),
+                "plan": plan_json(graph, suggestion.scored.plan, geometries),
                 "not_recommended": suggestion.not_recommended,
                 "reasons": list(suggestion.reasons),
                 "note": note,
@@ -219,7 +239,7 @@ def create_app(
             {
                 "constraint": hint.constraint,
                 "needed": hint.needed,
-                "plan": plan_json(graph, hint.plan),
+                "plan": plan_json(graph, hint.plan, geometries),
                 "note": note,
             }
             for hint, note in zip(result.relaxations, result.relaxation_notes)

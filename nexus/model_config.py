@@ -15,8 +15,18 @@ EXPECTED_APP_MODES = {"auto_app", "bike_taxi", "cab"}
 
 @dataclass(frozen=True)
 class ModelSettings:
+    """Loaded defaults; the auto_app multiplier is reserved for its fare helper."""
+
     time_model: TimeModel
     app_fare_multipliers: Mapping[str, SurgeRange]
+    service_unavailability_probability: float
+    service_decline_probability: float
+
+    def __post_init__(self) -> None:
+        for name in ("service_unavailability_probability", "service_decline_probability"):
+            value = getattr(self, name)
+            if not 0.0 <= value <= 1.0:
+                raise ValueError(f"{name} must be between 0 and 1")
 
     @property
     def planning_surge(self) -> Dict[str, SurgeRange]:
@@ -31,8 +41,9 @@ def load_model_settings(path=None) -> ModelSettings:
     """Read and validate model defaults, including their fare multiplier ranges."""
     source = Path(path) if path else ROOT / "config" / "models.yaml"
     raw = yaml.safe_load(source.read_text(encoding="utf-8"))
-    if not isinstance(raw, dict) or set(raw) != {"time_model", "app_fare_multipliers"}:
-        raise ValueError("models config must contain time_model and app_fare_multipliers")
+    expected = {"time_model", "app_fare_multipliers", "service_outcomes"}
+    if not isinstance(raw, dict) or set(raw) != expected:
+        raise ValueError(f"models config must contain {sorted(expected)}")
 
     time = raw["time_model"]
     if not isinstance(time, dict):
@@ -53,4 +64,17 @@ def load_model_settings(path=None) -> ModelSettings:
         if not isinstance(values, dict) or set(values) != {"low", "high"}:
             raise ValueError(f"{mode} multiplier needs low and high")
         ranges[mode] = SurgeRange(low=float(values["low"]), high=float(values["high"]))
-    return ModelSettings(time_model=time_model, app_fare_multipliers=ranges)
+
+    outcomes = raw["service_outcomes"]
+    if not isinstance(outcomes, dict) or set(outcomes) != {
+        "unavailability_probability", "decline_probability"
+    }:
+        raise ValueError(
+            "service_outcomes needs unavailability_probability and decline_probability"
+        )
+    return ModelSettings(
+        time_model=time_model,
+        app_fare_multipliers=ranges,
+        service_unavailability_probability=float(outcomes["unavailability_probability"]),
+        service_decline_probability=float(outcomes["decline_probability"]),
+    )

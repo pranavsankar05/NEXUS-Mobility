@@ -25,3 +25,5 @@ def test_model_settings_load_from_config():
     assert settings.app_fare_multipliers["auto_app"].low == 1.0
     assert settings.app_fare_multipliers["auto_app"].high == 1.0
     assert set(settings.planning_surge) == {"bike_taxi", "cab"}
+    assert settings.service_unavailability_probability == 0.05
+    assert settings.service_decline_probability == 0.03
