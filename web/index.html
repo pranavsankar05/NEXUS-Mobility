@@ -139,6 +139,136 @@
     .map-surface { min-height: 380px; }
     .sim-controls .row, .architecture-grid { grid-template-columns: 1fr; }
   }
+  /* Full-screen map and floating, translucent planner panels. */
+  :root { --glass: rgba(248, 251, 255, .78); --glass-strong: rgba(248, 251, 255, .88); }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body { background: #dce5e7; }
+  .topbar { position: fixed; z-index: 900; top: 14px; left: 18px; right: 18px; min-height: 58px;
+    padding: 8px 16px; border: 1px solid #ffffff70; border-radius: 16px;
+    background: rgba(19, 33, 51, .84); box-shadow: 0 12px 32px #0b192833;
+    backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); }
+  .brand-mark { border: 1px solid #ffffff24; }
+  main { display: block; position: relative; width: 100vw; height: 100dvh; min-height: 0; }
+  #map-canvas { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: #dce5e7; }
+  #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .leaflet-tile { filter: saturate(.78) contrast(.96); }
+  .map-legend { position: absolute; z-index: 500; right: 24px; bottom: 22px; display: grid; gap: 7px;
+    padding: 11px 13px; border: 1px solid #ffffff9c; border-radius: 12px;
+    background: rgba(250, 252, 255, .76); box-shadow: 0 8px 24px #16283a22;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-size: 10px; }
+  .map-zoom { position: absolute; z-index: 600; top: 88px; left: calc(50% - 220px); display: grid;
+    overflow: hidden; border: 1px solid #ffffffa8; border-radius: 11px; background: #ffffffc7;
+    box-shadow: 0 5px 18px #17233820; backdrop-filter: blur(12px); }
+  .map-zoom button { width: 36px; min-height: 35px; padding: 0; border-radius: 0; background: transparent;
+    color: #263a55; font-size: 18px; }
+  .map-zoom button + button { border-top: 1px solid #64748b20; }
+  .map-zoom button:hover:not(:disabled) { transform: none; background: #ffffff; }
+  @media (min-width: 721px) { .map-legend { left: 50%; right: auto; transform: translateX(-50%); } }
+  #panel, #content { position: fixed; z-index: 700; top: 88px; bottom: 18px; min-height: 0;
+    overflow: hidden; border: 1px solid #ffffffa8; border-radius: 18px;
+    background: var(--glass); box-shadow: 0 18px 48px #14233626, inset 0 1px #ffffffa8;
+    backdrop-filter: blur(22px) saturate(145%); -webkit-backdrop-filter: blur(22px) saturate(145%); }
+  #panel { left: 18px; width: 320px; padding: 19px 18px 16px; overflow-y: auto; }
+  #panel h2 { margin: 0; font-size: 17px; letter-spacing: -.3px; }
+  #panel .panel-intro { margin: 3px 0 15px; color: var(--muted); font-size: 11px; }
+  #content { right: 18px; width: min(440px, calc(100vw - 385px)); display: flex; flex-direction: column;
+    padding: 0 14px 12px; }
+  .trip-section { margin: 0 0 13px; padding: 0 0 12px; border-bottom: 1px solid #64748b20; }
+  .trip-section:last-of-type { border-bottom: 0; padding-bottom: 0; }
+  .trip-section legend { display: block; margin-bottom: 8px; padding: 0; color: #536276;
+    font-size: 10px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+  #panel fieldset { margin: 0; }
+  #panel .row { gap: 8px; margin-bottom: 8px; }
+  #panel label { gap: 5px; color: #334155; font-size: 11px; font-weight: 650; }
+  #panel input:not([type=range]):not([type=checkbox]), #panel select { min-height: 39px; padding: 8px 11px;
+    border: 1px solid #8796a733; border-radius: 10px; background: #ffffffb8; color: #172235; }
+  #panel input:focus, #panel select:focus { border-color: #4e7fe0; background: #fff; box-shadow: 0 0 0 3px #2864df1c; }
+  #panel input[type=range] { accent-color: #356ce1; }
+  .conditions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+  .conditions-grid .wide { grid-column: 1 / -1; }
+  .modes { gap: 7px 11px; }
+  .modes label { font-size: 10px !important; font-weight: 500 !important; }
+  button { min-height: 37px; border-radius: 10px; transition: transform .16s, background .16s, box-shadow .16s; }
+  button:hover:not(:disabled) { transform: translateY(-1px); }
+  #weather_refresh { min-height: 30px; padding: 5px 9px; border: 1px solid #64748b2e;
+    background: #ffffff80; color: #42536a; font-size: 10px; }
+  #weather_refresh:hover:not(:disabled) { background: #fff; }
+  .primary-button { min-height: 44px; border-radius: 11px; margin: 4px 0 0;
+    background: linear-gradient(125deg, #3169e3, #5949cf); box-shadow: 0 8px 18px #3b5dcc38; }
+  .primary-button:hover:not(:disabled) { background: linear-gradient(125deg, #245bd0, #4a3cbd); }
+  .side-metrics { margin-top: 14px; padding-top: 12px; border-top: 1px solid #64748b24; }
+  .side-metrics h3 { margin: 0 0 6px; font-size: 11px; }
+  .metric { font-size: 10px; }
+  .tabbar { flex: 0 0 48px; min-height: 48px; margin-bottom: 8px; gap: 3px;
+    overflow-x: auto; border-bottom: 1px solid #64748b20; }
+  .tab-button { flex: 0 0 auto; min-height: 38px; align-self: center; padding: 0 9px;
+    border-radius: 9px; color: #536276; font-size: 10px; }
+  .tab-button.active { border-bottom: 0; background: #ffffffaa; color: #1b3154; box-shadow: 0 2px 8px #16283a12; }
+  .tab-button:hover:not(:disabled) { border-radius: 9px; background: #ffffff8c; }
+  .tab-view { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0; }
+  .tab-view.active { display: flex; flex-direction: column; }
+  .route-grid { flex: 1; display: flex; min-height: 0; }
+  .plans-surface { flex: 1; min-height: 0; border: 0; border-radius: 0; overflow: hidden;
+    background: transparent; box-shadow: none; }
+  .surface-heading { min-height: 55px; padding: 0 5px 8px; border-bottom-color: #64748b20; }
+  .surface-heading h2 { font-size: 14px; }
+  .surface-heading span { font-size: 10px; }
+  #simulation_start { min-height: 32px; padding: 6px 9px; font-size: 10px; }
+  #status { padding: 3px 4px; }
+  #results { min-height: 0; padding: 1px 2px 10px; }
+  .card { padding: 12px; margin: 9px 0; border: 1px solid #ffffffad; border-radius: 12px;
+    background: #ffffffa8; box-shadow: 0 4px 14px #23364b0d; backdrop-filter: blur(9px); }
+  .card.selected { border-color: #4977d5a8; background: #f8fbffe0; box-shadow: 0 0 0 2px #2864df20, 0 8px 20px #23364b12; }
+  .card h3 { font-size: 12px; }
+  .card ul { font-size: 10px; }
+  .card pre { background: #f2f5f9b8; }
+  .banner { border-radius: 9px; font-size: 10px; }
+  .sim-layout, .info-layout, .benchmark-layout { width: 100%; max-width: none; margin: 0; overflow-y: auto; }
+  .sim-controls, .benchmark-card, .info-card { margin: 0 0 10px; padding: 13px;
+    border: 1px solid #ffffffa8; border-radius: 13px; background: #ffffff91; box-shadow: 0 5px 16px #1b304512; }
+  .sim-controls .surface-heading { padding: 0 0 8px; }
+  .benchmark-table { font-size: 10px; }
+  .benchmark-table th, .benchmark-table td { padding: 7px 5px; }
+  .benchmark-chart { min-width: 590px; }
+  .benchmark-card { overflow-x: auto; }
+  .info-card p { font-size: 11px; }
+  .architecture-grid { grid-template-columns: 1fr; }
+  .leaflet-control-zoom { border: 0 !important; border-radius: 10px !important; overflow: hidden; box-shadow: 0 5px 16px #17233820 !important; }
+  .leaflet-control-zoom a { background: #ffffffd9 !important; color: #25364e !important; }
+  .leaflet-control-attribution { background: #ffffffa8 !important; backdrop-filter: blur(8px); }
+  @media (max-width: 1000px) {
+    #panel { width: 290px; }
+    #content { width: min(400px, calc(100vw - 330px)); }
+    .top-meta { gap: 9px; font-size: 10px; }
+    .brand p { display: none; }
+  }
+  @media (max-width: 720px) {
+    .topbar { top: 9px; left: 9px; right: 9px; min-height: 52px; padding: 7px 10px; }
+    .brand { min-width: 0; flex-wrap: nowrap; }
+    .brand h1 { font-size: 14px; }
+    .system-pill { font-size: 9px; }
+    .top-meta { display: none; }
+    #panel { top: 70px; left: 9px; bottom: auto; width: min(330px, calc(100vw - 18px));
+      max-height: 43vh; padding: 13px 14px; border-radius: 15px; }
+    #panel .panel-intro { margin-bottom: 9px; }
+    #panel .trip-section { margin-bottom: 8px; padding-bottom: 7px; }
+    #panel .row { margin-bottom: 5px; }
+    #panel input:not([type=range]):not([type=checkbox]), #panel select { min-height: 34px; }
+    #content { top: auto; right: 9px; bottom: 9px; left: 9px; width: auto; height: 43vh;
+      padding: 0 10px 8px; border-radius: 15px; }
+    .tabbar { flex-basis: 42px; min-height: 42px; margin-bottom: 5px; }
+    .tab-button { min-height: 32px; padding: 0 8px; font-size: 9px; }
+    .map-legend, .map-zoom { display: none; }
+    .surface-heading { min-height: 48px; }
+  }
+  @media (max-width: 420px) {
+    .brand-mark { width: 30px; height: 30px; }
+    .system-pill { display: none; }
+    #panel { max-height: 44vh; }
+    #content { height: 41vh; }
+    .conditions-grid { grid-template-columns: 1fr; }
+    .conditions-grid .wide { grid-column: auto; }
+  }
 </style>
 </head>
 <body>
@@ -151,39 +281,66 @@
   <div class="top-meta"><span id="clock">◷ --:--</span><span>ϟ Seeded Agent Engine</span><span>⌖ South Bengaluru Pilot</span></div>
 </header>
 <main>
+  <div id="map-canvas" aria-label="South Bengaluru interactive transit map">
+    <div id="map"></div>
+    <div class="map-zoom" aria-label="Map zoom controls">
+      <button type="button" id="zoom_in" aria-label="Zoom in">+</button>
+      <button type="button" id="zoom_out" aria-label="Zoom out">−</button>
+    </div>
+    <div class="map-legend">
+      <div class="legend-item"><span class="legend-line" style="--legend-color:#6b46c1"></span>Metro</div>
+      <div class="legend-item"><span class="legend-line" style="--legend-color:#2f855a"></span>Bus</div>
+      <div class="legend-item"><span class="legend-line" style="--legend-color:#d69e2e"></span>Auto</div>
+      <div class="legend-item"><span class="legend-line" style="--legend-color:#dd6b20"></span>Bike taxi</div>
+      <div class="legend-item"><span class="legend-line" style="--legend-color:#1a202c"></span>Cab</div>
+      <div class="legend-item"><span class="legend-line walk" style="--legend-color:#6b7385"></span>Walk</div>
+    </div>
+  </div>
   <section id="panel">
-    <h2>Trip Configuration</h2>
+    <h2>Plan a journey</h2>
+    <p class="panel-intro">Compare live, multimodal routes across South Bengaluru.</p>
     <form id="form">
-      <fieldset>
-        <legend>Trip</legend>
+      <fieldset class="trip-section">
+        <legend>Route</legend>
         <div class="row"><label>Origin <select id="origin"></select></label></div>
         <div class="row"><label>Destination <select id="destination"></select></label></div>
-        <div class="row"><label>Priority Preset <select id="preset"></select></label></div>
       </fieldset>
-      <fieldset>
-        <legend>Conditions</legend>
+      <fieldset class="trip-section">
+        <legend>Departure &amp; priority</legend>
+        <div class="conditions-grid">
+          <div class="row"><label>Depart <input id="depart" type="time" value="12:00"></label></div>
+          <div class="row"><label>Arrive by <input id="arrive_by" type="time"></label></div>
+          <div class="row wide"><label>Route priority <select id="preset"></select></label></div>
+        </div>
+      </fieldset>
+      <fieldset class="trip-section">
+        <legend>Travel conditions</legend>
+        <div class="conditions-grid">
         <div class="row"><label>Weather <select id="weather"></select></label></div>
         <button id="weather_refresh" type="button">Use live weather</button>
-        <div id="weather_status" class="muted" style="margin:5px 0 10px"></div>
-        <div class="row"><label>Traffic Level <span class="range-line"><span>Low Traffic</span><strong id="traffic_text">0.0</strong></span>
+        <div id="weather_status" class="muted wide" style="margin:2px 0 5px"></div>
+        <div class="row wide"><label>Traffic <span class="range-line"><span>Low</span><strong id="traffic_text">0.0</strong></span>
           <input id="traffic_level" type="range" min="0" max="1" step="0.1" value="0"></label></div>
-        <div class="row"><label>Crowding Level <span class="range-line"><span>Low Crowding</span><strong id="crowding_text">0.0</strong></span>
+        <div class="row wide"><label>Crowding <span class="range-line"><span>Low</span><strong id="crowding_text">0.0</strong></span>
           <input id="crowding_level" type="range" min="0" max="1" step="0.1" value="0"></label>
           <label class="modes"><input id="dislikes_crowding" type="checkbox"> I dislike crowds</label></div>
+        </div>
       </fieldset>
-      <fieldset>
-        <legend>Limits</legend>
-        <div class="row"><label>Max Budget (Rs) <input id="max_budget" type="number" min="0" step="1" placeholder="No limit"></label></div>
-        <div class="row"><label>Max Time (min) <input id="max_time_min" type="number" min="0" step="1" placeholder="No limit"></label></div>
-        <div class="row"><label>Max Transfers <input id="max_transfers" type="number" min="0" step="1" placeholder="No limit"></label></div>
-        <div class="row"><label>Walking Limit (min) <input id="walk_limit_min" type="number" min="0" step="1" placeholder="No limit"></label></div>
-        <label>Avoid these modes</label><div class="modes" id="modes"></div>
+      <fieldset class="trip-section">
+        <legend>Trip limits</legend>
+        <div class="conditions-grid">
+          <div class="row"><label>Max budget (Rs) <input id="max_budget" type="number" min="0" step="1" placeholder="No limit"></label></div>
+          <div class="row"><label>Max time (min) <input id="max_time_min" type="number" min="0" step="1" placeholder="No limit"></label></div>
+          <div class="row"><label>Max transfers <input id="max_transfers" type="number" min="0" step="1" placeholder="No limit"></label></div>
+          <div class="row"><label>Walk limit (min) <input id="walk_limit_min" type="number" min="0" step="1" placeholder="No limit"></label></div>
+        </div>
+        <label>Avoid modes</label><div class="modes" id="modes"></div>
       </fieldset>
-      <fieldset>
-        <legend>Departure</legend>
-        <div class="row"><label>Depart <input id="depart" type="time" value="12:00"></label></div>
-        <div class="row"><label>Arrive by (optional) <input id="arrive_by" type="time"></label></div>
-        <div class="row"><label>Random Seed <input id="seed" type="number" min="0" step="1" value="0"></label></div>
+      <fieldset class="trip-section">
+        <legend>Advanced</legend>
+        <div class="conditions-grid">
+          <div class="row wide"><label>Experiment seed <input id="seed" type="number" min="0" step="1" value="0"></label></div>
+        </div>
         <p class="muted">Reliability ranges are simulated.</p>
       </fieldset>
       <button class="primary-button" id="go" type="submit">➤ &nbsp;Plan Journey</button>
@@ -197,27 +354,13 @@
   </section>
   <section id="content">
     <nav class="tabbar" aria-label="Main navigation">
-      <button class="tab-button active" data-tab="route-view">▣ &nbsp;Route Planner &amp; Map</button>
-      <button class="tab-button" data-tab="simulation-view">◉ &nbsp;Live Mesa Simulation</button>
-      <button class="tab-button" data-tab="benchmarks-view">▥ &nbsp;AI Benchmarks</button>
-      <button class="tab-button" data-tab="architecture-view">♧ &nbsp;Architecture</button>
+      <button class="tab-button active" data-tab="route-view" aria-label="Route planner and map">▣ &nbsp;Plan</button>
+      <button class="tab-button" data-tab="simulation-view" aria-label="Live Mesa simulation">◉ &nbsp;Simulate</button>
+      <button class="tab-button" data-tab="benchmarks-view" aria-label="AI benchmarks">▥ &nbsp;Benchmarks</button>
+      <button class="tab-button" data-tab="architecture-view" aria-label="System architecture">♧ &nbsp;System</button>
     </nav>
     <section class="tab-view active" id="route-view">
       <div class="route-grid">
-        <section class="surface map-surface">
-          <div class="surface-heading"><h2>Map View</h2><span>South Bengaluru</span></div>
-          <div class="map-wrap">
-            <div id="map"></div>
-            <div class="map-legend">
-              <div class="legend-item"><span class="legend-line" style="--legend-color:#6b46c1"></span>Metro</div>
-              <div class="legend-item"><span class="legend-line" style="--legend-color:#2f855a"></span>Bus</div>
-              <div class="legend-item"><span class="legend-line" style="--legend-color:#d69e2e"></span>Auto</div>
-              <div class="legend-item"><span class="legend-line" style="--legend-color:#dd6b20"></span>Bike taxi</div>
-              <div class="legend-item"><span class="legend-line" style="--legend-color:#1a202c"></span>Cab</div>
-              <div class="legend-item"><span class="legend-line walk" style="--legend-color:#6b7385"></span>Walk</div>
-            </div>
-          </div>
-        </section>
         <section class="surface plans-surface">
           <div class="surface-heading"><div><h2 id="plans_heading">Ranked Plans</h2><span id="plans_subheading">Plan a trip to compare feasible options</span></div>
             <button id="simulation_start" type="button" disabled>Start selected plan</button></div>
@@ -286,6 +429,8 @@ const map = L.map('map').setView([12.90, 77.61], 12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
 map.attributionControl.setPrefix(false);
+document.getElementById('zoom_in').addEventListener('click', () => map.zoomIn());
+document.getElementById('zoom_out').addEventListener('click', () => map.zoomOut());
 let planLayers = [];
 let places = [];
 let latestPlans = [];
