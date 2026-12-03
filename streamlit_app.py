@@ -153,6 +153,7 @@ with st.sidebar:
         model = NexusModel(context, seed=int(seed))
         result = plan_journey(model, request, situation, ruleset, weights, top_n=3)
         st.session_state.planned = (model, result, situation, request, int(seed))
+        st.session_state.selected_plan_index = 0
         st.session_state.simulation = None
         st.session_state.history = []
 
@@ -167,11 +168,37 @@ if not result.top_plans:
     st.stop()
 
 plans = result.top_plans
-plan_labels = [
-    f"Option {index + 1} · {plan.total_minutes:.0f} min · ₹{plan.fare.low:.0f}"
-    for index, plan in enumerate(plans)
-]
-selected_index = st.selectbox("Ranked plans", range(len(plans)), format_func=lambda i: plan_labels[i])
+if st.session_state.get("selected_plan_index", 0) >= len(plans):
+    st.session_state.selected_plan_index = 0
+
+st.subheader("Choose a route")
+route_cards = st.columns(min(3, len(plans)))
+for index, (card, plan) in enumerate(zip(route_cards, plans)):
+    selected = st.session_state.selected_plan_index == index
+    modes = " → ".join(dict.fromkeys(leg.mode.replace("_", " ").title() for leg in plan.legs))
+    fare = f"₹{plan.fare.low:.0f}" if plan.fare.low == plan.fare.high else f"₹{plan.fare.low:.0f}–₹{plan.fare.high:.0f}"
+    with card:
+        with st.container(border=True):
+            title = "Recommended" if index == 0 else f"Option {index + 1}"
+            st.markdown(f"#### {title}")
+            st.caption(modes or "Direct journey")
+            metrics = st.columns(2)
+            metrics[0].metric("Time", f"{plan.total_minutes:.0f} min")
+            metrics[1].metric("Fare", fare)
+            st.caption(f"{plan.transfers} transfer(s) · {plan.walk_minutes:.0f} min walking")
+            if st.button(
+                "Selected" if selected else "Choose route",
+                key=f"choose_route_{index}",
+                type="primary" if selected else "secondary",
+                use_container_width=True,
+                disabled=selected,
+            ):
+                st.session_state.selected_plan_index = index
+                st.session_state.simulation = None
+                st.session_state.history = []
+                st.rerun()
+
+selected_index = st.session_state.selected_plan_index
 selected_plan = plans[selected_index]
 
 col_map, col_info = st.columns([1.35, 1])
