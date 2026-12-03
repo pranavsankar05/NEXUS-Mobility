@@ -114,8 +114,9 @@ const COLORS = { walk: '#6b7385', bus: '#2f855a', metro: '#6b46c1', auto: '#d69e
 const NAMES = { walk: 'Walk', bus: 'Bus', metro: 'Metro', auto: 'Auto', bike_taxi: 'Bike taxi', cab: 'Cab' };
 
 const map = L.map('map').setView([12.90, 77.61], 12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
 map.attributionControl.setPrefix(false);
-map.attributionControl.addAttribution('Route geometry © OpenStreetMap contributors, via OSRM');
 let planLayers = [];
 let places = [];
 
@@ -150,20 +151,10 @@ function fillSelect(select, values, labelOf) {
 
 async function init() {
   try {
-    const [options, placeData, geometryData] = await Promise.all([
+    const [options, placeData] = await Promise.all([
       fetch('/options').then(r => r.json()),
-      fetch('/places').then(r => r.json()),
-      fetch('/geometry').then(r => r.json())]);
+      fetch('/places').then(r => r.json())]);
     places = placeData.places;
-    geometryData.lines.forEach(points => L.polyline(points, {
-      color: '#c4c9c0', weight: 1, opacity: .55, interactive: false
-    }).addTo(map));
-    geometryData.transit.metro.forEach(points => L.polyline(points, {
-      color: COLORS.metro, weight: 3, opacity: .7, interactive: false
-    }).addTo(map));
-    geometryData.transit.bus.forEach(points => L.polyline(points, {
-      color: COLORS.bus, weight: 2, opacity: .4, interactive: false
-    }).addTo(map));
     fillSelect($('origin'), places, p => p.name);
     fillSelect($('destination'), places, p => p.name);
     if (places.length > 1) $('destination').value = places[places.length - 1].id;
