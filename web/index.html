@@ -920,11 +920,10 @@ let baseLayer = null;
 function setBasemap() {
   if (!map) return;
   if (baseLayer) map.removeLayer(baseLayer);
-  const dark = document.body.classList.contains('dark-mode');
-  const style = dark ? 'World_Dark_Gray_Base' : 'World_Light_Gray_Base';
-  baseLayer = L.tileLayer(`https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/${style}/MapServer/tile/{z}/{y}/{x}`, {
+  baseLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    subdomains: 'abc',
     maxZoom: 18,
-    attribution: 'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community',
+    attribution: '© OpenStreetMap contributors',
   }).addTo(map);
 }
 function setTheme(dark) {
@@ -943,7 +942,7 @@ themeToggle.addEventListener('click', () => setTheme(!document.body.classList.co
 
 map = L.map('map', { zoomControl: false, minZoom: 10, maxZoom: 18,
   maxBounds: [[12.2, 76.2], [13.8, 78.5]], maxBoundsViscosity: 1 })
-  .setView([12.9716, 77.5946], 11);
+  .setView([12.93, 77.6], 12);
 setBasemap();
 map.attributionControl.setPrefix(false);
 map.panBy([-100, 0], { animate: false });
@@ -951,7 +950,7 @@ document.getElementById('zoom_in').addEventListener('click', () => map.zoomIn())
 document.getElementById('zoom_out').addEventListener('click', () => map.zoomOut());
 document.getElementById('locate_map').addEventListener('click', () => {
   map.once('moveend', () => map.panBy([-100, 0], { animate: false }));
-  map.flyTo([12.9716, 77.5946], 11, { duration: .55 });
+  map.flyTo([12.93, 77.6], 12, { duration: .55 });
 });
 document.getElementById('help-button').addEventListener('click', () => {
   const popover = $('help-popover');
@@ -1134,7 +1133,7 @@ async function init() {
     options.modes.forEach(m => $('modes').append(
       el('label', {}, el('input', { type: 'checkbox', value: m }), NAMES[m] || m)));
     updateEndpointMarkers();
-    map.setView([12.9716, 77.5946], 11);
+    map.setView([12.93, 77.6], 12);
     map.panBy([-100, 0], { animate: false });
     $('travel-date').value = localDateValue();
     updateTravelDateLabel();
