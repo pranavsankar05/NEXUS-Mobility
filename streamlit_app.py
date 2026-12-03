@@ -5,6 +5,7 @@ Run with ``streamlit run streamlit_app.py`` from the repository root.
 
 from dataclasses import replace
 from datetime import time
+import json
 
 import pandas as pd
 import streamlit as st
@@ -13,6 +14,7 @@ from nexus.corridor import build_corridor_graph, build_metro_fares
 from nexus.csp import PlanningContext, Request
 from nexus.model import NexusModel
 from nexus.model_config import load_model_settings
+from nexus.messages import Award, Bid, CFP, Counter, Decline
 from nexus.planner import load_ruleset, load_weights, plan_journey
 from nexus.rules import PRESETS, WEATHER, Situation
 from nexus.simulation import JourneySimulation
@@ -31,6 +33,91 @@ def load_world():
 graph, settings, metro_fares, ruleset, weights = load_world()
 places = sorted((node for node in graph.nodes() if node.kind == "place"), key=lambda n: n.name)
 place_name = {node.node_id: node.name for node in places}
+
+
+def clock_label(minutes):
+    total_minutes = int(round(minutes)) % (24 * 60)
+    hour, minute = divmod(total_minutes, 60)
+    return f"{hour % 12 or 12}:{minute:02d} {'AM' if hour < 12 else 'PM'}"
+
+
+def route_label(edge_ids):
+    edges = [graph.edge(edge_id) for edge_id in edge_ids]
+    if not edges:
+        return "a walking route"
+    node_ids = [edges[0].src, *(edge.dst for edge in edges)]
+    names = [place_name.get(node_id, graph.node(node_id).name) for node_id in node_ids]
+    if len(names) > 6:
+        names = [*names[:3], "…", *names[-2:]]
+    return " → ".join(names)
+
+
+def readable_negotiation(model):
+    """Turn the message protocol records into a plain-language transcript."""
+    transcript = []
+    for sequence, message in enumerate(model.log.messages(), start=1):
+        if isinstance(message, CFP):
+            origin_name = place_name.get(message.origin, graph.node(message.origin).name)
+            destination_name = place_name.get(message.destination, graph.node(message.destination).name)
+            text = (
+                f"The Commuter asked {message.receiver} for a route from {origin_name} "
+                f"to {destination_name}, departing at {clock_label(message.depart_min)}."
+            )
+        elif isinstance(message, Bid):
+            fare = f"₹{message.fare_low:.0f}–₹{message.fare_high:.0f}"
+            estimate = " (estimated fare)" if message.estimated else ""
+            text = (
+                f"{message.sender} offered a route via {route_label(message.edge_ids)}: "
+                f"about {message.minutes:.0f} minutes, {fare}{estimate}."
+            )
+        elif isinstance(message, Decline):
+            reason = message.reason.replace("; ", "; ")
+            text = f"{message.sender} could not offer a route: {reason}."
+        elif isinstance(message, Counter):
+            requests = []
+            if message.max_fare is not None:
+                requests.append(f"fare no higher than ₹{message.max_fare:.0f}")
+            if message.max_minutes is not None:
+                requests.append(f"travel time no longer than {message.max_minutes:.0f} minutes")
+            text = f"The Commuter asked {message.receiver} to reconsider with a {' and '.join(requests)}."
+        elif isinstance(message, Award):
+            text = (
+                f"The Commuter selected {message.receiver}'s offer: "
+                f"{route_label(message.edge_ids)}."
+            )
+        else:
+            text = f"{message.sender} sent {message.kind} to {message.receiver}."
+        transcript.append({
+            "#": sequence,
+            "Mesa minute": f"{message.minute:.0f}",
+            "Message": message.kind,
+            "From": message.sender,
+            "To": message.receiver,
+            "What happened": text,
+        })
+    return transcript
+
+
+def readable_events(simulation):
+    events = []
+    for row in simulation.log.rows():
+        cause = row["detail"]
+        details = json.loads(cause)
+        event = details.get("cause", "event").replace("_", " ").capitalize()
+        target = details.get("target", "the journey").replace("_", " ")
+        if event == "Delay":
+            description = f"A {details.get('delay_min', 0):.0f}-minute delay was applied to {target}."
+        elif event == "Surge":
+            description = f"A {details.get('value', 1):.1f}× fare surge was applied to {target}."
+        elif event == "Rain":
+            severity = "heavy rain" if details.get("value") == 2.0 else "rain"
+            description = f"Weather changed to {severity} for the journey."
+        elif event == "Closure":
+            description = f"A closure was applied to {target}; the route may need replanning."
+        else:
+            description = f"{event} affected {target}."
+        events.append({"Mesa minute": f"{row['minute']:.1f}", "Update": description})
+    return events
 
 st.title("NEXUS Mobility")
 st.caption("Mesa journey simulation · South Bengaluru pilot corridor")
@@ -124,7 +211,7 @@ with col_info:
             st.caption(explanation.text)
             break
 
-start_col, step_col = st.columns(2)
+start_col, play_col, step_col = st.columns(3)
 with start_col:
     if st.button("Start selected journey", type="primary", use_container_width=True):
         st.session_state.simulation = JourneySimulation(
@@ -135,9 +222,37 @@ with start_col:
         st.session_state.history = [
             {"Elapsed minutes": 0.0, "Remaining minutes": selected_plan.total_minutes}
         ]
+with play_col:
+    if st.button("▶ Play to arrival", use_container_width=True):
+        simulation = st.session_state.get("simulation")
+        if simulation is None or simulation.status != "in_progress":
+            simulation = JourneySimulation(
+                simulation_id=f"streamlit-{run_seed}", plan=selected_plan, graph=graph, seed=run_seed,
+                request=request, situation=situation, time_noise_sigma=settings.execution_noise_sigma,
+                weather=situation.weather,
+            )
+            st.session_state.simulation = simulation
+            st.session_state.history = [
+                {"Elapsed minutes": 0.0, "Remaining minutes": simulation.remaining_min}
+            ]
+        while simulation.status == "in_progress":
+            simulation.step()
+            st.session_state.history.append(
+                {"Elapsed minutes": simulation.elapsed_min, "Remaining minutes": simulation.remaining_min}
+            )
+        st.success(
+            "Journey completed in "
+            f"{simulation.elapsed_min:.1f} simulated minutes."
+            if simulation.status == "completed"
+            else f"Journey stopped: {simulation.status.replace('_', ' ')}."
+        )
 with step_col:
     simulation = st.session_state.get("simulation")
-    if st.button("Advance 1 simulated minute", disabled=simulation is None, use_container_width=True):
+    if st.button(
+        "Advance 1 simulated minute",
+        disabled=simulation is None or simulation.status != "in_progress",
+        use_container_width=True,
+    ):
         simulation.step()
         st.session_state.history.append(
             {"Elapsed minutes": simulation.elapsed_min, "Remaining minutes": simulation.remaining_min}
@@ -176,15 +291,27 @@ if simulation is not None:
             except ValueError as error:
                 st.error(str(error))
 
-    event_rows = simulation.log.rows()
+    event_rows = readable_events(simulation)
     if event_rows:
-        st.markdown("#### Simulation events")
+        st.markdown("#### Journey updates")
         st.dataframe(pd.DataFrame(event_rows), use_container_width=True, hide_index=True)
+    if simulation.status == "completed":
+        st.success(f"Arrived at {place_name.get(request.destination, request.destination)}.")
+    elif simulation.status == "disrupted":
+        st.warning(simulation.disruption_reason or "The journey was disrupted.")
 
-with st.expander("Agent negotiation messages"):
-    message_rows = model.log.rows()
-    st.caption("Planning messages from the Commuter and service agents in this seeded run.")
+with st.expander("Negotiation transcript · plain language", expanded=True):
+    message_rows = readable_negotiation(model)
+    st.caption(
+        "Every recorded request, offer, decline, counteroffer, and route selection, "
+        "in the order the Mesa agents exchanged it."
+    )
     if message_rows:
         st.dataframe(pd.DataFrame(message_rows), use_container_width=True, hide_index=True)
     else:
         st.caption("No messages were recorded.")
+
+with st.expander("Raw negotiation messages (technical)"):
+    raw_message_rows = model.log.rows()
+    if raw_message_rows:
+        st.dataframe(pd.DataFrame(raw_message_rows), use_container_width=True, hide_index=True)
