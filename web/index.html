@@ -146,7 +146,7 @@
     .sim-controls .row, .architecture-grid { grid-template-columns: 1fr; }
   }
   /* Full-screen map and floating, translucent planner panels. */
-  :root { --glass: rgba(248, 251, 255, .78); --glass-strong: rgba(248, 251, 255, .88); }
+  :root { --glass: rgba(248, 251, 255, .64); --glass-strong: rgba(248, 251, 255, .76); }
   html, body { width: 100%; height: 100%; overflow: hidden; }
   body { background: #dce5e7; }
   .topbar { position: fixed; z-index: 900; top: 14px; left: 18px; right: 18px; min-height: 58px;
@@ -434,22 +434,276 @@
     .legend-item { gap: 3px; font-size: 7px; }
     .legend-line, .legend-line.walk { width: 6px; height: 6px; }
   }
+  #panel h2, .surface-heading h2, .info-card > h2, .benchmark-card > h2 {
+    font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    font-weight: 600; letter-spacing: -.035em;
+  }
+  #panel, #content { backdrop-filter: blur(20px) saturate(1.25); -webkit-backdrop-filter: blur(20px) saturate(1.25); }
+  .theme-toggle { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 3px 8px;
+    border: 1px solid #ffffff55; border-radius: 999px; background: #ffffff20; color: inherit;
+    font-size: 10px; font-weight: 550; white-space: nowrap; cursor: pointer; }
+  .theme-track { position: relative; width: 30px; height: 17px; border-radius: 99px; background: #8895a855;
+    box-shadow: inset 0 0 0 1px #ffffff4d; transition: background .2s ease; }
+  .theme-thumb { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px #0003; transition: transform .2s ease; }
+  .theme-toggle[aria-checked="true"] .theme-track { background: #6b8ed8; }
+  .theme-toggle[aria-checked="true"] .theme-thumb { transform: translateX(13px); }
+  .theme-toggle:focus-visible { outline: 2px solid #8fb2ff; outline-offset: 2px; }
+  body.dark-mode { color-scheme: dark; --ink: #e7edf7; --muted: #aab7ca; --line: #ffffff24;
+    --panel: #151e2bd9; --canvas: #0b111b; --glass: rgba(15, 23, 36, .70); --glass-strong: rgba(15, 23, 36, .82); }
+  body.dark-mode .topbar { color: #e7edf7; background: rgba(12, 19, 31, .82); border-color: #ffffff2a;
+    box-shadow: 0 12px 36px #0005, inset 0 1px #ffffff18; }
+  body.dark-mode .brand h1, body.dark-mode .topbar .tab-button.active { color: #f4f7fc; }
+  body.dark-mode .brand p, body.dark-mode .top-meta, body.dark-mode .topbar .tab-button { color: #b7c4d8; }
+  body.dark-mode .system-pill { border-color: #53bd9c55; background: #1f8c6b38; color: #a8ead4; }
+  body.dark-mode .topbar .tabbar { background: #172234c7; border-color: #ffffff20; }
+  body.dark-mode .topbar .tab-button.active { background: #26354b; box-shadow: 0 2px 9px #0004; }
+  body.dark-mode #panel, body.dark-mode #content { color: var(--ink); border-color: #ffffff30;
+    background: var(--glass); box-shadow: 0 18px 48px #0005, inset 0 1px #ffffff20; }
+  body.dark-mode #panel h2, body.dark-mode .surface-heading h2, body.dark-mode .surface h2,
+  body.dark-mode .surface h3, body.dark-mode .info-card h2, body.dark-mode .benchmark-card h2,
+  body.dark-mode .metric strong { color: #eef3fb; }
+  body.dark-mode #panel label, body.dark-mode .panel-eyebrow, body.dark-mode .panel-intro,
+  body.dark-mode .condition-summary, body.dark-mode .surface, body.dark-mode .info-card,
+  body.dark-mode .benchmark-card { color: #dce5f2; }
+  body.dark-mode #panel input:not([type=range]):not([type=checkbox]), body.dark-mode #panel select,
+  body.dark-mode .sim-controls input, body.dark-mode .sim-controls select { color: #edf3fc;
+    border-color: #ffffff28; background: #101a29d9; }
+  body.dark-mode #panel input:focus, body.dark-mode #panel select:focus { background: #162237; }
+  body.dark-mode .surface, body.dark-mode .benchmark-card, body.dark-mode .info-card,
+  body.dark-mode .sim-controls, body.dark-mode .route-card, body.dark-mode .architecture-grid .info-card {
+    border-color: #ffffff24; background: rgba(20, 30, 45, .62); }
+  body.dark-mode .surface-heading, body.dark-mode .side-metrics, body.dark-mode .route-card,
+  body.dark-mode .benchmark-table th, body.dark-mode .benchmark-table td { border-color: #ffffff20; }
+  body.dark-mode .surface-heading span, body.dark-mode .muted, body.dark-mode .benchmark-meta,
+  body.dark-mode .metric, body.dark-mode .route-card p, body.dark-mode .route-card li { color: #aab7ca; }
+  body.dark-mode .tabbar { border-color: #ffffff24; }
+  body.dark-mode .tab-button, body.dark-mode .tab-button.active { color: #c7d3e5; }
+  body.dark-mode .map-legend { color: #e8eef8; background: #111c2bdd; border-color: #ffffff2a; }
+  body.dark-mode .map-zoom { background: #111c2bdd; border-color: #ffffff2a; }
+  body.dark-mode .map-zoom button { color: #edf3fc; }
+  body.dark-mode .theme-toggle { border-color: #ffffff32; background: #ffffff12; }
+  body.dark-mode .plan-count, body.dark-mode .chip, body.dark-mode .tag { color: #dce7f6; background: #ffffff15; border-color: #ffffff25; }
+  body.dark-mode .banner { color: #f3d991; background: #5b451e77; border-color: #b48c3b66; }
+  body.dark-mode .benchmark-table th, body.dark-mode .benchmark-table td { color: #dce5f2; }
+  @media (max-width: 720px) {
+    .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
+    .topbar .brand { min-width: 0; max-width: none; gap: 6px; }
+    .topbar .brand h1 { font-size: 12px; }
+    .topbar .brand p, .topbar .brand-mark, .topbar .system-pill { display: none; }
+    .topbar .tabbar { position: static; left: auto; right: auto; top: auto; transform: none;
+      grid-column: 2; max-width: none; width: auto; gap: 1px; }
+    .topbar .tab-button { min-height: 32px; padding: 0 5px; font-size: 9px; }
+    .topbar .top-meta { display: flex; grid-column: 3; margin-left: 0; gap: 0; }
+    .topbar .top-meta span { display: none; }
+    .topbar .theme-toggle { padding: 2px 5px; min-height: 28px; }
+  }
+  @media (max-width: 420px) {
+    .topbar { left: 6px; right: 6px; padding: 7px; gap: 3px; }
+    .topbar .brand h1 { font-size: 11px; }
+    .topbar .tab-button { padding: 0 3px; font-size: 8px; }
+    .topbar .theme-toggle { font-size: 0; gap: 0; }
+    .topbar .theme-track { width: 28px; }
+  }
+  body.dark-mode .leaflet-tile { filter: brightness(.72) saturate(.8); }
+  :root {
+    --ink: #111418; --muted: #68717d; --line: #dce1e5; --glass: rgba(250,252,253,.72);
+    --glass-dark: rgba(19,25,32,.78); --accent: #111418; --green: #4f9b70;
+    --radius-card: 26px; --radius-control: 17px; --shadow-glass: 0 18px 48px rgba(24,35,45,.15);
+    --blur-glass: 22px;
+  }
+  body { font-family: Inter, Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: -.01em; }
+  .topbar { display: grid; grid-template-columns: minmax(220px,1fr) auto minmax(220px,1fr); gap: 22px;
+    min-height: 76px; padding: 10px 20px; border: 1px solid #ffffffd0; border-radius: 25px;
+    color: var(--ink); background: rgba(250,252,253,.78); box-shadow: var(--shadow-glass);
+    backdrop-filter: blur(var(--blur-glass)) saturate(1.2); -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(1.2); }
+  .brand { min-width: 0; gap: 12px; }
+  .brand-mark { width: 46px; height: 46px; border-radius: 15px; background: #111418; color: white; }
+  .brand-mark svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .brand h1 { color: #111418; font-size: 19px; font-weight: 700; letter-spacing: -.04em; }
+  .brand p { color: #66717e; font-size: 11px; }
+  h1, h2, h3, h4, h5, h6 { font-family: inherit; }
+  .topbar .tabbar { position: static; left: auto; top: auto; transform: none; justify-self: center;
+    display: flex; width: auto; max-width: none; min-height: 48px; padding: 4px; gap: 3px;
+    border: 1px solid #dce2e8; border-radius: 17px; background: rgba(226,232,238,.72); }
+  .topbar .tab-button { min-height: 40px; padding: 0 21px; border-radius: 13px; color: #697586; font-size: 13px; font-weight: 550; }
+  .topbar .tab-button.active { color: #111418; background: rgba(255,255,255,.92); box-shadow: 0 3px 10px #17233812; }
+  .topbar .top-meta { justify-self: end; display: flex; align-items: center; gap: 10px; color: #27313d; }
+  .menu-panel { position: absolute; z-index: 1200; top: calc(100% + 9px); right: 0; width: 210px; padding: 7px;
+    border: 1px solid #ffffffdc; border-radius: 16px; background: var(--glass); box-shadow: var(--shadow-glass);
+    backdrop-filter: blur(var(--blur-glass)); }
+  .menu-item { width: 100%; min-height: 38px; padding: 8px 10px; border-radius: 10px; background: transparent;
+    color: var(--ink); text-align: left; font-size: 12px; font-weight: 500; }
+  .menu-item:hover { background: #1114180d; transform: none; }
+  [hidden] { display: none !important; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #637c99; outline-offset: 2px; }
+  .service-status { display: inline-flex; align-items: center; gap: 8px; margin-right: 3px; font-size: 12px; white-space: nowrap; }
+  .service-status i { width: 9px; height: 9px; border-radius: 50%; background: #171a1f; }
+  .theme-toggle, .menu-toggle { display: grid; place-items: center; width: 42px; height: 42px; min-height: 42px;
+    padding: 0; border-radius: 14px; background: #121519; color: #fff; box-shadow: 0 4px 12px #11141822; }
+  .theme-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .menu-toggle { gap: 4px; align-content: center; }
+  .menu-toggle span { width: 17px; height: 1.6px; border-radius: 2px; background: currentColor; }
+  .theme-toggle:hover, .menu-toggle:hover, .primary-button:hover:not(:disabled) { background: #282d33; }
+  #panel, #content { border-radius: var(--radius-card); border-color: #ffffffd9; background: var(--glass);
+    box-shadow: var(--shadow-glass), inset 0 1px #ffffffb3; backdrop-filter: blur(var(--blur-glass)) saturate(1.15);
+    -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(1.15); }
+  #panel { top: 50%; bottom: auto; transform: translateY(-50%); width: min(30vw, 420px); max-height: calc(100dvh - 124px);
+    height: auto; padding: 23px 24px 19px; overflow-y: auto; }
+  #panel .panel-eyebrow { margin: 0 0 12px; color: #727c88; font-size: 10px; font-weight: 650; letter-spacing: .13em; }
+  #panel h2 { max-width: 370px; margin: 0; color: #111418; font-family: inherit; font-size: clamp(25px,2.2vw,34px);
+    font-weight: 650; line-height: 1.08; letter-spacing: -.055em; }
+  #panel .panel-intro { margin: 9px 0 21px; color: #68717d; font-size: 13px; line-height: 1.5; }
+  #panel .trip-section { margin: 0 0 15px; padding: 0; border: 0; }
+  #panel .endpoint-stack { position: relative; display: grid; gap: 8px; }
+  #panel .endpoint-label { color: #727c88; font-size: 9px; font-weight: 650; letter-spacing: .1em; }
+  #panel .endpoint-field { position: relative; display: flex; align-items: center; min-height: 54px; padding: 0 12px;
+    gap: 11px; border: 1px solid #cfd6dc; border-radius: var(--radius-control); background: rgba(255,255,255,.62); }
+  #panel .endpoint-field:focus-within { border-color: #9aa7b4; box-shadow: 0 0 0 3px #11141812; }
+  #panel .endpoint-field input[type=search] { min-height: 0; padding: 0; border: 0; outline: 0; box-shadow: none;
+    background: transparent; color: var(--ink); font-size: 14px; font-weight: 550; }
+  .endpoint-dot { width: 12px; height: 12px; flex: 0 0 12px; border: 2px solid #16191d; border-radius: 50%; }
+  .destination-dot { background: #16191d; box-shadow: 0 0 0 4px #11141815; }
+  .field-icon { width: 30px; min-height: 30px; flex: 0 0 30px; padding: 0; background: transparent; color: #252a31; font-size: 20px; }
+  .field-icon:hover { background: #1114180b; transform: none; }
+  .clear-field { font-size: 22px; font-weight: 350; }
+  .swap-button { position: absolute; z-index: 2; top: 50%; right: 15px; width: 31px; min-height: 31px; padding: 0;
+    transform: translateY(-50%); border: 2px solid #f7f9fa; border-radius: 10px; background: #111418; color: white; }
+  .swap-button:hover { transform: translateY(-50%); background: #2a3036; }
+  .native-state { display: none !important; }
+  .combo-options { position: absolute; z-index: 1200; top: calc(100% + 5px); left: 0; right: 0; max-height: 220px;
+    overflow: auto; padding: 5px; border: 1px solid #dce1e5; border-radius: 14px; background: #fffffff2;
+    box-shadow: 0 12px 28px #11141820; backdrop-filter: blur(14px); }
+  .combo-option { display: block; width: 100%; min-height: 36px; padding: 8px 10px; border-radius: 9px; background: transparent;
+    color: #222831; text-align: left; font-size: 12px; font-weight: 450; }
+  .combo-option:hover, .combo-option:focus-visible { background: #eef1f3; color: #111418; outline: 0; }
+  .schedule-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 4px 0 11px; }
+  .schedule-control { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px;
+    padding: 0 11px; border: 1px solid #d6dce1; border-radius: 14px; background: rgba(255,255,255,.56); color: #303842; }
+  .schedule-control > span:first-child { font-size: 16px; }
+  .schedule-control select, .schedule-control input { min-width: 0; min-height: 0; padding: 0; border: 0; appearance: none; background: transparent;
+    color: inherit; font-size: 11px; font-weight: 550; }
+  .schedule-control .chevron { margin-left: auto; font-size: 15px; }
+  .schedule-control input[type=date] { width: 100%; }
+  .time-field { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px;
+    padding: 7px 11px; border: 1px solid #d6dce1; border-radius: 13px; color: #68717d; font-size: 10px; }
+  .time-field input { width: 110px; min-height: 30px; padding: 3px; border: 0; background: transparent; color: var(--ink); }
+  .preference-card { position: relative; display: flex; flex-direction: column; gap: 3px; min-height: 57px; margin: 0 0 12px;
+    padding: 9px 40px 9px 12px; border-radius: 15px; background: rgba(244,246,247,.7); }
+  .preference-card > span:first-child { color: #77818b; font-size: 10px; font-weight: 450; }
+  .preference-card select { width: 100%; min-height: 24px; padding: 0; border: 0; appearance: none; background: transparent;
+    color: #1b2026; font-size: 13px; font-weight: 650; }
+  .preference-card .chevron { position: absolute; right: 13px; top: 18px; color: #1c2229; }
+  #panel .primary-button { display: flex; align-items: center; justify-content: center; gap: 11px; min-height: 54px; margin: 4px 0 0;
+    border-radius: 17px; background: #111418; box-shadow: 0 10px 22px #11141825; font-size: 14px; font-weight: 600; }
+  #panel .primary-button > span { font-size: 19px; }
+  .condition-summary { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 13px; color: #6b7580; font-size: 10px; }
+  .condition-summary strong, .condition-summary b { color: #22282e; font-weight: 650; }
+  .condition-summary i { color: #9aa2aa; font-style: normal; }
+  .map-legend { display: none !important; }
+  .leaflet-tile { filter: saturate(.62) brightness(1.10) contrast(.88); }
+  .map-zoom { top: 104px; left: auto; right: 26px; border: 1px solid #ffffffc7; border-radius: 13px;
+    background: rgba(250,252,253,.78); box-shadow: 0 7px 20px #1723381c; }
+  .map-zoom button { width: 38px; min-height: 38px; color: #1a2027; font-size: 20px; }
+  .map-location-pill { position: absolute; z-index: 600; left: 50%; bottom: 22px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 6px 8px 6px 15px;
+    border: 1px solid #ffffffd9; border-radius: 17px; background: var(--glass); box-shadow: var(--shadow-glass);
+    backdrop-filter: blur(var(--blur-glass)); color: #596676; font-size: 11px; white-space: nowrap; }
+  .map-location-pill strong { color: #344052; font-weight: 550; }
+  .map-location-pill i { width: 1px; height: 21px; background: #cbd2d9; }
+  .map-location-pill button { width: 36px; min-height: 36px; padding: 0; border-radius: 12px; background: #111418; color: white; font-size: 19px; }
+  .help-button { position: absolute; z-index: 600; right: 24px; bottom: 23px; width: 42px; min-height: 42px; padding: 0;
+    border: 1px solid #ffffff85; border-radius: 50%; background: #111418; color: white; font-size: 17px; box-shadow: 0 6px 18px #1114182b; }
+  #help-popover { position: absolute; z-index: 700; right: 24px; bottom: 74px; max-width: 240px; padding: 12px 14px;
+    border: 1px solid #ffffffd9; border-radius: 14px; background: var(--glass); color: var(--ink); box-shadow: var(--shadow-glass); font-size: 11px; }
+  .endpoint-pin { width: 32px; height: 42px; display: grid; place-items: start center; padding-top: 7px;
+    border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #4f9b70; box-shadow: 0 3px 9px #11141835; }
+  .endpoint-pin.origin-pin { background: #171b20; }
+  .endpoint-pin i { width: 12px; height: 12px; border: 2px solid white; border-radius: 50%; background: transparent; }
+  body.dark-mode { --glass: var(--glass-dark); --ink: #e9edf2; --muted: #adb7c2; --line: #ffffff26;
+    --shadow-glass: 0 18px 48px rgba(0,0,0,.36); }
+  body.dark-mode .topbar, body.dark-mode #panel, body.dark-mode #content, body.dark-mode .map-location-pill,
+  body.dark-mode #help-popover { color: #e7edf2; border-color: #ffffff2a; background: var(--glass-dark); }
+  body.dark-mode .brand h1, body.dark-mode .brand p, body.dark-mode .topbar .top-meta,
+  body.dark-mode .topbar .tab-button, body.dark-mode #panel h2, body.dark-mode .panel-intro { color: #e7edf2; }
+  body.dark-mode .topbar .tabbar { border-color: #ffffff20; background: #ffffff12; }
+  body.dark-mode .topbar .tab-button.active { background: #ffffffeb; color: #111418; }
+  body.dark-mode .service-status i { background: #e7edf2; }
+  body.dark-mode .endpoint-field, body.dark-mode .schedule-control, body.dark-mode .preference-card,
+  body.dark-mode .time-field { border-color: #ffffff27; background: #0e141dbd; color: #e7edf2; }
+  body.dark-mode .endpoint-field input, body.dark-mode .schedule-control select, body.dark-mode .schedule-control input,
+  body.dark-mode .preference-card select, body.dark-mode .time-field input { color: #e7edf2; }
+  body.dark-mode .preference-card > span:first-child, body.dark-mode .panel-eyebrow,
+  body.dark-mode .endpoint-label, body.dark-mode .condition-summary { color: #b2bdc8; }
+  body.dark-mode .condition-summary strong, body.dark-mode .condition-summary b,
+  body.dark-mode .map-location-pill strong { color: #edf1f5; }
+  body.dark-mode .combo-options { border-color: #ffffff24; background: #151e29f2; }
+  body.dark-mode .combo-option { color: #e7edf2; }
+  body.dark-mode .combo-option:hover, body.dark-mode .combo-option:focus-visible { background: #253241; }
+  body.dark-mode .map-zoom, body.dark-mode .map-zoom button { color: #e7edf2; background: #151e29e8; }
+  body.dark-mode .map-location-pill i { background: #ffffff38; }
+  body.dark-mode .menu-panel { border-color: #ffffff2a; background: var(--glass-dark); }
+  body.dark-mode .menu-item { color: #e7edf2; }
+  body.dark-mode .menu-item:hover { background: #ffffff12; }
+  body.dark-mode .leaflet-tile { filter: brightness(.72) saturate(.78); }
+  @media (min-width: 721px) {
+    #panel { width: min(27vw, 420px); }
+    #content { top: 14vh; right: 25px; width: min(29vw, 440px); height: 72vh; padding: 0 17px 15px; }
+  }
+  @media (max-width: 720px) {
+    .topbar { grid-template-columns: minmax(0,1fr) auto auto; }
+    .brand h1 { font-size: 17px !important; }
+    .brand-mark { display: grid !important; width: 36px; height: 36px; border-radius: 12px; }
+    .brand p { display: none !important; }
+    .topbar .tabbar { grid-column: 2; }
+    .topbar .tab-button { padding: 0 11px; font-size: 10px; }
+    .topbar .top-meta { grid-column: 3; }
+    .service-status { display: none; }
+    #panel { top: auto; bottom: 12px; left: 12px; width: calc(100vw - 24px); max-height: 50dvh;
+      padding: 18px 18px 15px; transform: none; border-radius: 24px; }
+    #panel h2 { font-size: 26px; }
+    #panel .panel-intro { margin: 6px 0 14px; }
+    #content { top: auto; left: 12px; right: 12px; bottom: 12px; width: auto; height: 44dvh; padding: 0 12px 12px; }
+    .map-zoom { top: 87px; right: 15px; }
+    .map-location-pill { bottom: calc(50dvh + 24px); }
+    .help-button { right: 14px; bottom: 16px; }
+    body.has-results #panel { top: 86px; bottom: auto; max-height: 31dvh; }
+    body.has-results #content { height: 43dvh; }
+    body.has-results .map-location-pill { bottom: calc(43dvh + 20px); }
+  }
+  @media (max-width: 420px) {
+    .topbar { left: 7px; right: 7px; padding: 7px 8px; gap: 3px; }
+    .topbar .tab-button { padding: 0 7px; font-size: 9px; }
+    .theme-toggle, .menu-toggle { width: 34px; height: 34px; min-height: 34px; border-radius: 11px; }
+    .topbar .top-meta { gap: 5px; }
+    #panel { max-height: 52dvh; }
+    #panel h2 { font-size: 23px; }
+    .endpoint-field { min-height: 48px !important; }
+    .schedule-control { min-height: 43px; padding: 0 8px; }
+    .map-location-pill { bottom: calc(52dvh + 24px); }
+  }
 </style>
 </head>
 <body>
 <header class="topbar">
   <div class="brand">
-    <div class="brand-mark" aria-hidden="true">▤</div>
-    <div><h1>NEXUS Mobility</h1><p>Bengaluru mobility</p></div>
-    <span class="system-pill">Services live</span>
+    <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 23c5 0 5-14 11-14h5M8 23h4m12-14h-4"/><circle cx="8" cy="23" r="2.5"/><circle cx="24" cy="9" r="2.5"/></svg></div>
+    <div><h1>Nexus</h1><p>Bengaluru mobility</p></div>
   </div>
   <nav class="tabbar" aria-label="Main navigation">
-    <button class="tab-button active" data-tab="route-view" aria-label="Route planner and map">▣ &nbsp;Plan</button>
-    <button class="tab-button" data-tab="simulation-view" aria-label="Live Mesa simulation">◉ &nbsp;Live</button>
-    <button class="tab-button" data-tab="benchmarks-view" aria-label="AI benchmarks">▥ &nbsp;Insights</button>
-    <button class="tab-button" data-tab="architecture-view" aria-label="System architecture">♧</button>
+    <button class="tab-button active" data-tab="route-view">Plan</button>
+    <button class="tab-button" data-tab="simulation-view">Live</button>
+    <button class="tab-button" data-tab="benchmarks-view">Insights</button>
   </nav>
-  <div class="top-meta"><span id="clock">◷ --:--</span><span>ϟ Planning engine</span><span>⌖ South Bengaluru</span></div>
+  <div class="top-meta"><span class="service-status"><i></i>Services live</span>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Toggle dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.7 8.7 0 0 1 8.6 3.8 8.8 8.8 0 1 0 20.2 15.4Z"/></svg></button>
+    <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  </div>
+  <div class="menu-panel" id="menu-panel" hidden>
+    <button type="button" class="menu-item" data-tab="route-view">Plan a journey</button>
+    <button type="button" class="menu-item" data-tab="simulation-view">Live simulation</button>
+    <button type="button" class="menu-item" data-tab="benchmarks-view">Planning insights</button>
+  </div>
 </header>
 <main>
   <div id="map-canvas" aria-label="South Bengaluru interactive transit map">
@@ -458,37 +712,57 @@
       <button type="button" id="zoom_in" aria-label="Zoom in">+</button>
       <button type="button" id="zoom_out" aria-label="Zoom out">−</button>
     </div>
-    <div class="map-legend">
-      <div class="legend-item"><span class="legend-line" style="--legend-color:#6b46c1"></span>Metro</div>
-      <div class="legend-item"><span class="legend-line" style="--legend-color:#2f855a"></span>Bus</div>
-      <div class="legend-item"><span class="legend-line" style="--legend-color:#d69e2e"></span>Auto</div>
-      <div class="legend-item"><span class="legend-line" style="--legend-color:#dd6b20"></span>Bike taxi</div>
-      <div class="legend-item"><span class="legend-line" style="--legend-color:#1a202c"></span>Cab</div>
-      <div class="legend-item"><span class="legend-line walk" style="--legend-color:#6b7385"></span>Walk</div>
+    <div class="map-location-pill">
+      <span aria-hidden="true">⌖</span><strong>Bengaluru</strong><i></i><span>Live traffic</span>
+      <button id="locate_map" type="button" aria-label="Recenter map on Bengaluru" title="Recenter map">⌾</button>
     </div>
+    <button id="help-button" class="help-button" type="button" aria-label="Help" title="About the journey planner">?</button>
+    <div id="help-popover" role="status" hidden>Plan a route to compare estimated journeys across Bengaluru.</div>
   </div>
   <section id="panel">
-    <p class="panel-eyebrow">✧ &nbsp;Smart journey planner</p>
-    <h2>Where to?</h2>
-    <p class="panel-intro">Find a better way across Bengaluru.</p>
+    <p class="panel-eyebrow">✧ &nbsp;SMART JOURNEY PLANNER</p>
+    <h2>Where are you headed?</h2>
+    <p class="panel-intro">Compare the quickest ways across Bengaluru.</p>
     <form id="form">
       <fieldset class="trip-section">
         <legend>Route</legend>
-        <div class="row"><label>From <select id="origin"></select></label></div>
-        <div class="row"><label>To <select id="destination"></select></label></div>
+        <div class="endpoint-stack">
+          <label class="endpoint-label" for="origin-search">FROM</label>
+          <div class="endpoint-field">
+            <span class="endpoint-dot origin-dot" aria-hidden="true"></span>
+            <input id="origin-search" type="search" role="combobox" aria-label="From location" aria-autocomplete="list" aria-expanded="false" aria-controls="origin-options" autocomplete="off">
+            <button class="field-icon" id="locate_origin" type="button" aria-label="Use my location" title="Use my location">⌖</button>
+            <div class="combo-options" id="origin-options" role="listbox" hidden></div>
+            <select id="origin" class="native-state" aria-hidden="true" tabindex="-1"></select>
+          </div>
+          <button class="swap-button" id="swap-route" type="button" aria-label="Swap origin and destination" title="Swap locations">↕</button>
+          <label class="endpoint-label" for="destination-search">TO</label>
+          <div class="endpoint-field">
+            <span class="endpoint-dot destination-dot" aria-hidden="true"></span>
+            <input id="destination-search" type="search" role="combobox" aria-label="To location" aria-autocomplete="list" aria-expanded="false" aria-controls="destination-options" autocomplete="off">
+            <button class="field-icon clear-field" id="clear-destination" type="button" aria-label="Clear destination" title="Clear destination">×</button>
+            <div class="combo-options" id="destination-options" role="listbox" hidden></div>
+            <select id="destination" class="native-state" aria-hidden="true" tabindex="-1"></select>
+          </div>
+        </div>
       </fieldset>
       <fieldset class="trip-section">
         <legend>Timing &amp; preference</legend>
-        <div class="conditions-grid">
-          <div class="row"><label>Depart <input id="depart" type="time" value="12:00"></label></div>
-          <div class="row"><label>Arrive by <input id="arrive_by" type="time"></label></div>
-          <div class="row wide"><label>Preference <select id="preset"></select></label></div>
+        <div class="schedule-row">
+          <label class="schedule-control"><span aria-hidden="true">◷</span>
+            <select id="departure-mode" aria-label="Departure time mode"><option value="now">Leave now</option><option value="depart">Depart at</option><option value="arrive">Arrive by</option></select><span class="chevron">⌄</span>
+          </label>
+          <label class="schedule-control date-control"><span aria-hidden="true">▦</span>
+            <input id="travel-date" type="date" aria-label="Travel date"><span class="chevron">⌄</span>
+          </label>
         </div>
+        <div class="time-field" id="depart-time-wrap" hidden><label for="depart">Departure time</label><input id="depart" type="time" value="12:00"></div>
+        <div class="time-field" id="arrive-time-wrap" hidden><label for="arrive_by">Arrival deadline</label><input id="arrive_by" type="time"></div>
+        <label class="preference-card"><span>Route preference</span><select id="preset"></select><span class="chevron">⌄</span></label>
       </fieldset>
-      <button class="primary-button" id="go" type="submit">⌕ &nbsp;Find routes</button>
-      <div class="condition-summary" aria-live="polite">
-        <span id="condition_weather">Clear</span><span id="condition_traffic">Light traffic</span>
-        <span id="condition_crowding">Light crowds</span>
+      <button class="primary-button" id="go" type="submit"><span aria-hidden="true">⌕</span>Find the best routes</button>
+      <div class="condition-summary" aria-live="polite" aria-label="Current travel conditions">
+        <strong id="fallback_temperature">27°</strong><span id="condition_weather">Clear</span><i>•</i><span><b id="condition_traffic">Light</b> traffic nearby</span>
       </div>
       <details class="advanced-settings">
         <summary>Preferences &amp; limits</summary>
@@ -600,13 +874,45 @@
 const COLORS = { walk: '#6b7385', bus: '#2f855a', metro: '#6b46c1', auto: '#d69e2e',
                  bike_taxi: '#dd6b20', cab: '#1a202c' };
 const NAMES = { walk: 'Walk', bus: 'Bus', metro: 'Metro', auto: 'Auto', bike_taxi: 'Bike taxi', cab: 'Cab' };
+const FALLBACK_TEMPERATURE_C = 27;
+const themeToggle = document.getElementById('theme-toggle');
+const storedTheme = (() => { try { return localStorage.getItem('nexus-theme'); } catch { return null; } })();
+function setTheme(dark) {
+  document.body.classList.toggle('dark-mode', dark);
+  themeToggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  themeToggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  themeToggle.innerHTML = dark
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.7 8.7 0 0 1 8.6 3.8 8.8 8.8 0 1 0 20.2 15.4Z"/></svg>';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#0b111b' : '#f2f6fa';
+  try { localStorage.setItem('nexus-theme', dark ? 'dark' : 'light'); } catch { /* Storage may be disabled. */ }
+}
+setTheme(storedTheme ? storedTheme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+themeToggle.addEventListener('click', () => setTheme(!document.body.classList.contains('dark-mode')));
 
-const map = L.map('map').setView([12.90, 77.61], 12);
+const map = L.map('map').setView([12.9716, 77.5946], 11);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
 map.attributionControl.setPrefix(false);
 document.getElementById('zoom_in').addEventListener('click', () => map.zoomIn());
 document.getElementById('zoom_out').addEventListener('click', () => map.zoomOut());
+document.getElementById('locate_map').addEventListener('click', () => map.flyTo([12.9716, 77.5946], 11, { duration: .55 }));
+document.getElementById('help-button').addEventListener('click', () => {
+  const popover = $('help-popover');
+  popover.hidden = !popover.hidden;
+});
+document.getElementById('menu-toggle').addEventListener('click', event => {
+  const button = event.currentTarget;
+  const open = button.getAttribute('aria-expanded') !== 'true';
+  button.setAttribute('aria-expanded', String(open));
+  button.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+  $('menu-panel').hidden = !open;
+});
+document.querySelectorAll('.menu-item').forEach(button => button.addEventListener('click', () => {
+  document.querySelector(`.tab-button[data-tab="${button.dataset.tab}"]`)?.click();
+  $('menu-panel').hidden = true;
+  $('menu-toggle').setAttribute('aria-expanded', 'false');
+}));
 let planLayers = [];
 let places = [];
 let placeMarkers = {};
@@ -633,6 +939,8 @@ function numOrNull(id) {
 }
 function showResultsPanel() {
   hasSubmittedPlan = true;
+  document.body.classList.add('has-results');
+  updateEndpointMarkers();
   $('content').classList.remove('results-hidden');
   document.querySelectorAll('.tab-button').forEach(tab =>
     tab.classList.toggle('active', tab.dataset.tab === 'route-view'));
@@ -642,6 +950,9 @@ function showResultsPanel() {
 function minutesOf(t) {
   const [h, m] = t.split(':').map(Number);
   return h * 60 + m;
+}
+function localDateValue(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 function serviceClock(minute) {
   if (minute == null) return '—';
@@ -656,36 +967,81 @@ function fillSelect(select, values, labelOf) {
   values.forEach(v => select.append(el('option', { value: v.id ?? v, textContent: labelOf(v) })));
 }
 
-function updateEndpointMarkers() {
-  const originId = $('origin').value;
-  const destinationId = $('destination').value;
-  for (const place of places) {
-    const marker = placeMarkers[place.id];
-    if (!marker) continue;
-    const isOrigin = place.id === originId;
-    const isDestination = place.id === destinationId;
-    const selected = isOrigin || isDestination;
-    marker.setRadius(selected ? 8 : 4);
-    marker.setStyle({
-      color: '#ffffff', weight: selected ? 2.5 : 1.5,
-      fillColor: isOrigin ? '#20252d' : isDestination ? '#63a574' : '#73869a',
-      fillOpacity: selected ? 1 : .58,
+function syncEndpointField(id) {
+  const place = places.find(item => item.id === $(id).value);
+  $(`${id}-search`).value = place?.name || '';
+}
+
+function closeLocationList(id) {
+  const search = $(`${id}-search`);
+  $(`${id}-options`).hidden = true;
+  search.setAttribute('aria-expanded', 'false');
+}
+
+function showLocationOptions(id, query = '') {
+  const search = $(`${id}-search`);
+  const list = $(`${id}-options`);
+  const needle = query.trim().toLowerCase();
+  const matches = places.filter(place => place.name.toLowerCase().includes(needle)).slice(0, 8);
+  list.replaceChildren(...matches.map(place => {
+    const option = el('button', { type: 'button', className: 'combo-option', role: 'option',
+      textContent: place.name, 'aria-selected': String(place.id === $(id).value) });
+    option.addEventListener('mousedown', event => event.preventDefault());
+    option.addEventListener('click', () => {
+      $(id).value = place.id;
+      syncEndpointField(id);
+      closeLocationList(id);
+      $(id).dispatchEvent(new Event('change', { bubbles: true }));
     });
-    if (selected) {
-      marker.setTooltipContent(`${isOrigin ? 'Origin' : 'Destination'} · ${place.name}`);
-      marker.openTooltip();
-    } else marker.closeTooltip();
-  }
+    return option;
+  }));
+  list.hidden = matches.length === 0;
+  search.setAttribute('aria-expanded', String(matches.length > 0));
+}
+
+function wireLocationCombobox(id) {
+  const search = $(`${id}-search`);
+  const list = $(`${id}-options`);
+  search.addEventListener('focus', () => showLocationOptions(id, search.value));
+  search.addEventListener('input', () => showLocationOptions(id, search.value));
+  search.addEventListener('blur', () => setTimeout(() => closeLocationList(id), 120));
+  search.addEventListener('keydown', event => {
+    const options = [...list.querySelectorAll('.combo-option')];
+    if (event.key === 'ArrowDown' && options.length) { event.preventDefault(); options[0].focus(); }
+    if (event.key === 'Enter' && options.length) { event.preventDefault(); options[0].click(); }
+    if (event.key === 'Escape') closeLocationList(id);
+  });
+  list.addEventListener('keydown', event => {
+    const options = [...list.querySelectorAll('.combo-option')];
+    const index = options.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown') { event.preventDefault(); options[Math.min(index + 1, options.length - 1)]?.focus(); }
+    if (event.key === 'ArrowUp') { event.preventDefault(); (options[index - 1] || search).focus(); }
+    if (event.key === 'Escape') { closeLocationList(id); search.focus(); }
+  });
+  $(id).addEventListener('change', () => { syncEndpointField(id); updateEndpointMarkers(); });
+}
+
+function updateEndpointMarkers() {
+  Object.values(placeMarkers).forEach(marker => marker.remove());
+  placeMarkers = {};
+  const addPin = (id, className) => {
+    const place = places.find(item => item.id === id);
+    if (!place) return;
+    placeMarkers[id] = L.marker([place.lat, place.lon], {
+      icon: L.divIcon({ className: 'pin-marker', html: `<div class="endpoint-pin ${className}"><i></i></div>`,
+        iconSize: [32, 42], iconAnchor: [16, 40] }), keyboard: true, title: place.name,
+    }).addTo(map);
+  };
+  addPin($('destination').value, 'destination-pin');
+  if (hasSubmittedPlan && $('origin').value !== $('destination').value) addPin($('origin').value, 'origin-pin');
 }
 
 function updateConditionSummary() {
   const weather = $('weather').value || 'clear';
   const traffic = Number($('traffic_level').value || 0);
-  const crowding = Number($('crowding_level').value || 0);
   const level = value => value < .34 ? 'Light' : value < .67 ? 'Moderate' : 'Heavy';
   $('condition_weather').textContent = weather.replace('_', ' ').replace(/^./, c => c.toUpperCase());
-  $('condition_traffic').textContent = `${level(traffic)} traffic`;
-  $('condition_crowding').textContent = `${level(crowding)} crowds`;
+  $('condition_traffic').textContent = level(traffic);
 }
 
 async function init() {
@@ -697,21 +1053,24 @@ async function init() {
     fillSelect($('origin'), places, p => p.name);
     fillSelect($('destination'), places, p => p.name);
     if (places.length > 1) $('destination').value = places[places.length - 1].id;
+    syncEndpointField('origin');
+    syncEndpointField('destination');
+    wireLocationCombobox('origin');
+    wireLocationCombobox('destination');
     fillSelect($('preset'), options.presets, v => v.charAt(0).toUpperCase() + v.slice(1));
     if (options.presets.includes('balanced')) $('preset').value = 'balanced';
     fillSelect($('weather'), options.weather, v => v.replace('_', ' ').replace(/^./, c => c.toUpperCase()));
     updateConditionSummary();
     options.modes.forEach(m => $('modes').append(
       el('label', {}, el('input', { type: 'checkbox', value: m }), NAMES[m] || m)));
-    places.forEach(p => {
-      placeMarkers[p.id] = L.circleMarker([p.lat, p.lon], {
-        radius: 4, color: '#ffffff', weight: 1.5, fillColor: '#73869a', fillOpacity: .58,
-      }).bindTooltip(p.name, { direction: 'top', offset: [0, -7] }).addTo(map);
-    });
-    $('origin').addEventListener('change', updateEndpointMarkers);
-    $('destination').addEventListener('change', updateEndpointMarkers);
     updateEndpointMarkers();
-    if (places.length) map.fitBounds(places.map(p => [p.lat, p.lon]), { padding: [40, 40] });
+    map.setView([12.9716, 77.5946], 11);
+    $('travel-date').value = localDateValue();
+    $('fallback_temperature').textContent = `${FALLBACK_TEMPERATURE_C}°`;
+    $('departure-mode').addEventListener('change', () => {
+      $('depart-time-wrap').hidden = $('departure-mode').value !== 'depart';
+      $('arrive-time-wrap').hidden = $('departure-mode').value !== 'arrive';
+    });
   } catch (e) {
     $('status').textContent = 'The planner is unavailable. Try again shortly.';
     $('status').className = 'error';
@@ -751,13 +1110,9 @@ document.querySelectorAll('.tab-button').forEach(button => button.addEventListen
   if (button.dataset.tab !== 'route-view' || hasSubmittedPlan) $('content').classList.remove('results-hidden');
   else $('content').classList.add('results-hidden');
   if (button.dataset.tab === 'route-view') setTimeout(() => map.invalidateSize(), 0);
+  $('menu-panel').hidden = true;
+  $('menu-toggle').setAttribute('aria-expanded', 'false');
 }));
-
-function updateClock() {
-  $('clock').textContent = '◷ ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
-updateClock();
-setInterval(updateClock, 30000);
 
 function clearMap() {
   planLayers.forEach(group => group.forEach(l => l.remove()));
@@ -958,10 +1313,61 @@ $('simulation_inject').addEventListener('click', async () => {
   }
 });
 
+$('swap-route').addEventListener('click', () => {
+  const origin = $('origin').value;
+  $('origin').value = $('destination').value;
+  $('destination').value = origin;
+  syncEndpointField('origin');
+  syncEndpointField('destination');
+  updateEndpointMarkers();
+});
+$('clear-destination').addEventListener('click', () => {
+  $('destination').value = '';
+  $('destination-search').value = '';
+  updateEndpointMarkers();
+  $('destination-search').focus();
+});
+$('locate_origin').addEventListener('click', () => {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(({ coords }) => {
+    const closest = places.reduce((best, place) => {
+      const distance = (place.lat - coords.latitude) ** 2 + (place.lon - coords.longitude) ** 2;
+      return !best || distance < best.distance ? { place, distance } : best;
+    }, null)?.place;
+    if (closest) {
+      $('origin').value = closest.id;
+      syncEndpointField('origin');
+      updateEndpointMarkers();
+      map.flyTo([coords.latitude, coords.longitude], 14, { duration: .55 });
+    }
+  }, () => {}, { enableHighAccuracy: false, timeout: 6000 });
+});
+
 $('form').addEventListener('submit', async event => {
   event.preventDefault();
-  const departMin = minutesOf($('depart').value);
-  let arriveByMin = $('arrive_by').value ? minutesOf($('arrive_by').value) : null;
+  if (!$('origin').value || !$('destination').value) {
+    showResultsPanel();
+    $('status').textContent = 'Choose both a starting point and a destination.';
+    $('status').className = 'error';
+    return;
+  }
+  const today = localDateValue();
+  if ($('travel-date').value !== today) {
+    showResultsPanel();
+    $('status').textContent = 'The planner currently supports trips for today.';
+    $('status').className = 'error';
+    return;
+  }
+  const mode = $('departure-mode').value;
+  const now = new Date();
+  const nowValue = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const departMin = minutesOf(mode === 'depart' ? $('depart').value : nowValue);
+  let arriveByMin = mode === 'arrive' && $('arrive_by').value ? minutesOf($('arrive_by').value) : null;
+  if (mode === 'arrive' && arriveByMin == null) {
+    $('status').textContent = 'Choose an arrival time.';
+    $('status').className = 'error';
+    return;
+  }
   if (arriveByMin != null && arriveByMin <= departMin) arriveByMin += 1440;
   const body = {
     origin: $('origin').value, destination: $('destination').value,
