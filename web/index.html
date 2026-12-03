@@ -866,13 +866,15 @@
           <div class="row">
             <label>Event <select id="simulation_cause">
               <option value="rain">Rain</option><option value="delay">Delay</option>
-              <option value="closure">Closure</option><option value="surge">Surge</option>
+              <option value="closure">Route closure</option><option value="surge">Fare surge</option>
             </select></label>
-            <label>Applies to <input id="simulation_target" value="metro"></label>
+            <label id="simulation_target_group">Affects <select id="simulation_target"><option value="">Start a journey first</option></select></label>
           </div>
           <div class="row">
-            <label>Delay / intensity
-              <input id="simulation_value" type="number" min="0" step="0.1" value="1"></label>
+            <label id="simulation_number_group"><span id="simulation_value_caption">Delay (minutes)</span>
+              <input id="simulation_value" type="number" min="0.1" step="0.5" value="5"></label>
+            <label id="simulation_weather_group" hidden>Weather severity
+              <select id="simulation_weather_value"><option value="1">Rain</option><option value="2">Heavy rain</option></select></label>
             <button id="simulation_inject" type="button" disabled>Inject event</button>
           </div>
           <div id="simulation_status" class="note">No journey in progress.</div>
@@ -975,6 +977,7 @@ let latestPlans = [];
 let selectedPlanIndex = 0;
 let hasSubmittedPlan = false;
 let activeSimulationId = null;
+let latestSimulationState = null;
 let lastPlanRequest = null;
 let lastRenderedSimulationId = null;
 let lastRenderedReplanCount = 0;
@@ -1323,8 +1326,58 @@ async function simulationRequest(path, body) {
   return data;
 }
 
+function updateSimulationEventControls() {
+  const cause = $('simulation_cause').value;
+  const targetSelect = $('simulation_target');
+  const targetGroup = $('simulation_target_group');
+  const numberGroup = $('simulation_number_group');
+  const weatherGroup = $('simulation_weather_group');
+  const targets = new Map();
+  const state = latestSimulationState;
+  const remainingLegs = state?.current_plan?.legs?.slice(state.current_leg ?? 0) || [];
+  const modeName = mode => ({ bike_taxi: 'Bike taxi' }[mode] || mode.replaceAll('_', ' ').replace(/^./, c => c.toUpperCase()));
+  const addTarget = (value, label) => { if (value && !targets.has(value)) targets.set(value, label); };
+
+  remainingLegs.forEach(leg => {
+    const name = modeName(leg.mode);
+    if (cause === 'surge') {
+      if (leg.mode === 'bike_taxi' || leg.mode === 'cab') {
+        addTarget(leg.mode, `All remaining ${name} legs`);
+      }
+      return;
+    }
+    addTarget(leg.mode, `All remaining ${name} legs`);
+    if (leg.route_id) {
+      addTarget(leg.route_id, `${name} · ${leg.route_id} · ${leg.from.name} to ${leg.to.name}`);
+    }
+  });
+
+  targetSelect.replaceChildren();
+  if (targets.size) {
+    for (const [value, label] of targets) targetSelect.add(new Option(label, value));
+  } else {
+    targetSelect.add(new Option(cause === 'surge'
+      ? 'No remaining cab or bike taxi leg'
+      : 'No remaining journey leg', ''));
+  }
+
+  const isRain = cause === 'rain';
+  const isClosure = cause === 'closure';
+  targetGroup.hidden = isRain;
+  targetSelect.disabled = isRain || targets.size === 0;
+  numberGroup.hidden = isRain || isClosure;
+  weatherGroup.hidden = !isRain;
+  $('simulation_value_caption').textContent = cause === 'surge' ? 'Fare multiplier' : 'Delay (minutes)';
+  const number = $('simulation_value');
+  number.min = cause === 'surge' ? '1' : '0.1';
+  number.step = cause === 'surge' ? '0.1' : '0.5';
+  number.value = cause === 'surge' ? '1.5' : '5';
+  $('simulation_inject').disabled = state?.status !== 'in_progress' || (!isRain && targets.size === 0);
+}
+
 function renderSimulation(state) {
   activeSimulationId = state.simulation_id;
+  latestSimulationState = state;
   if (lastRenderedSimulationId !== state.simulation_id) {
     lastRenderedSimulationId = state.simulation_id;
     lastRenderedReplanCount = 0;
@@ -1341,7 +1394,7 @@ function renderSimulation(state) {
   const rules = state.rule_triggers?.length ? ` · ${state.rule_triggers.join(', ')}` : '';
   $('simulation_status').textContent = state.disruption_reason || details + replan + rules;
   $('simulation_step').disabled = state.status !== 'in_progress';
-  $('simulation_inject').disabled = state.status === 'completed';
+  updateSimulationEventControls();
 }
 
 $('simulation_start').addEventListener('click', async () => {
@@ -1373,18 +1426,20 @@ $('simulation_step').addEventListener('click', async () => {
 $('simulation_inject').addEventListener('click', async () => {
   if (!activeSimulationId) return;
   const cause = $('simulation_cause').value;
-  const target = $('simulation_target').value.trim();
-  const value = Number($('simulation_value').value);
+  const target = $('simulation_target').value;
   const event = { cause };
   if (cause !== 'rain') event.target = target;
-  if (cause === 'delay') event.delay_min = value;
-  if (cause === 'rain' || cause === 'surge') event.value = value;
+  if (cause === 'delay') event.delay_min = Number($('simulation_value').value);
+  if (cause === 'rain') event.value = Number($('simulation_weather_value').value);
+  if (cause === 'surge') event.value = Number($('simulation_value').value);
   try {
     renderSimulation(await simulationRequest(`/simulate/${activeSimulationId}/event`, event));
   } catch (error) {
     $('simulation_status').textContent = 'Could not apply that update: ' + error.message;
   }
 });
+$('simulation_cause').addEventListener('change', updateSimulationEventControls);
+updateSimulationEventControls();
 
 $('swap-route').addEventListener('click', () => {
   const origin = $('origin').value;

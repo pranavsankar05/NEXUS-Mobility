@@ -113,11 +113,41 @@ def readable_events(simulation):
             severity = "heavy rain" if details.get("value") == 2.0 else "rain"
             description = f"Weather changed to {severity} for the journey."
         elif event == "Closure":
-            description = f"A closure was applied to {target}; the route may need replanning."
+            description = f"A closure was applied to {target}; the journey is marked disrupted when that leg is reached."
         else:
             description = f"{event} affected {target}."
         events.append({"Mesa minute": f"{row['minute']:.1f}", "Update": description})
     return events
+
+
+def event_targets(simulation, cause):
+    """List valid event targets from legs that have not yet been traveled."""
+    remaining_legs = simulation.plan.legs[simulation.leg_index:]
+    targets = {}
+
+    def add(value, label):
+        targets.setdefault(value, label)
+
+    for leg in remaining_legs:
+        mode = leg.mode
+        mode_name = mode.replace("_", " ").title()
+        if cause == "surge":
+            if mode in {"bike_taxi", "cab"}:
+                add(mode, f"All remaining {mode_name} legs")
+            continue
+
+        add(mode, f"All remaining {mode_name} legs")
+        if leg.route_id:
+            add(leg.route_id, f"{mode_name} route {leg.route_id}")
+        for edge in leg.edges:
+            start = graph.node(edge.src).name
+            end = graph.node(edge.dst).name
+            label = f"{mode_name}: {start} to {end}"
+            if edge.route_id:
+                label += f" · {edge.route_id}"
+            add(edge.edge_id, label)
+
+    return [(label, value) for value, label in targets.items()]
 
 st.title("NEXUS Mobility")
 st.caption("Mesa journey simulation · South Bengaluru pilot corridor")
@@ -300,21 +330,57 @@ if simulation is not None:
         st.line_chart(pd.DataFrame(st.session_state.history).set_index("Elapsed minutes"))
 
     with st.expander("Inject a scenario event"):
-        event_col, target_col, value_col = st.columns(3)
-        cause = event_col.selectbox("Event type", ("rain", "delay", "closure", "surge"))
-        target = target_col.text_input("Target mode, route, or edge", value="metro")
-        value = value_col.number_input("Delay minutes / multiplier", min_value=0.1, value=5.0, step=0.5)
-        if st.button("Apply event"):
+        causes = [
+            ("Rain", "rain"),
+            ("Delay", "delay"),
+            ("Route closure", "closure"),
+            ("Fare surge", "surge"),
+        ]
+        cause_label = st.selectbox("Event type", causes, format_func=lambda item: item[0])
+        cause = cause_label[1]
+        targets = event_targets(simulation, cause)
+        target = None
+        if cause != "rain":
+            if targets:
+                target_label = st.selectbox(
+                    "Affects",
+                    targets,
+                    format_func=lambda item: item[0],
+                    key=f"event_target_{simulation.simulation_id}_{cause}_{simulation.leg_index}",
+                )
+                target = target_label[1]
+            elif cause == "surge":
+                st.info("This journey has no remaining cab or bike-taxi leg to apply a surge to.")
+            else:
+                st.info("There are no remaining journey legs to target.")
+
+        value = None
+        if cause == "rain":
+            rain_options = [("Rain", 1.0), ("Heavy rain", 2.0)]
+            value = st.selectbox("Weather severity", rain_options, format_func=lambda item: item[0])[1]
+        elif cause == "delay":
+            value = st.number_input("Delay (minutes)", min_value=0.1, value=5.0, step=0.5)
+        elif cause == "surge":
+            value = st.number_input("Fare multiplier", min_value=1.0, value=1.5, step=0.1)
+
+        if st.button(
+            "Apply event",
+            disabled=(simulation.status != "in_progress" or (cause != "rain" and target is None)),
+        ):
             try:
                 if cause == "rain":
-                    simulation.inject(cause, value=1.0)
+                    simulation.inject(cause, value=value)
                 elif cause == "delay":
                     simulation.inject(cause, target=target, delay_min=float(value))
                 elif cause == "surge":
                     simulation.inject(cause, target=target, value=float(value))
                 else:
                     simulation.inject(cause, target=target)
-                st.success(f"Applied {cause} event to {target}.")
+                event_name = {value: label for label, value in causes}[cause]
+                target_text = "the whole journey" if cause == "rain" else next(
+                    label for label, target_value in targets if target_value == target
+                )
+                st.success(f"Applied {event_name} to {target_text}.")
             except ValueError as error:
                 st.error(str(error))
 
