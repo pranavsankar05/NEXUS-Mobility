@@ -646,11 +646,51 @@
   body.dark-mode .menu-item { color: #e7edf2; }
   body.dark-mode .menu-item:hover { background: #ffffff12; }
   body.dark-mode .leaflet-tile { filter: brightness(.72) saturate(.78); }
+  :root { --header-h: 76px; --header-top: 14px; }
+  .topbar { top: var(--header-top); height: var(--header-h); min-height: var(--header-h); }
+  .brand p { display: block !important; margin-top: 2px; color: #6d7784; font-size: 10px; }
+  .theme-toggle, .menu-toggle { border: 1px solid #ffffffc9; background: rgba(255,255,255,.58); color: #252b33;
+    box-shadow: 0 4px 12px #17233812; }
+  .theme-toggle:hover, .menu-toggle:hover { border-color: #ffffff; background: rgba(255,255,255,.86); }
+  .menu-toggle { display: grid; grid-template-rows: repeat(3, 2px); align-content: center; justify-items: center; gap: 4px; }
+  .menu-toggle span { display: block !important; width: 17px; height: 2px; background: #252b33; }
+  #panel { top: calc(var(--header-top) + var(--header-h) + 16px); bottom: auto; height: auto; transform: none;
+    max-height: calc(100vh - var(--header-h) - 32px); overflow-y: auto; }
+  .schedule-control { flex-direction: row !important; align-items: center; justify-content: flex-start; gap: 9px; }
+  .schedule-control > span:first-child { flex: 0 0 17px; color: #303842; line-height: 1; }
+  .schedule-control .schedule-label { display: block; flex: 1; color: #303842; font-size: 11px; font-weight: 550; text-align: left; }
+  .schedule-control select, .schedule-control input[type="date"] { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%;
+    min-height: 0; padding: 0; border: 0; opacity: 0; appearance: none; background: transparent; cursor: pointer; }
+  .schedule-control .chevron { position: absolute; top: 50%; right: 11px; margin: 0; transform: translateY(-50%); pointer-events: none; }
+  .preference-card { display: block; min-height: 57px; padding: 9px 42px 9px 12px; }
+  .preference-card > span:first-child { display: block; margin-bottom: 3px; }
+  .preference-card > strong { display: block; color: #1b2026; font-size: 13px; font-weight: 650; line-height: 1.4; }
+  .preference-card select { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; min-height: 0; padding: 0;
+    border: 0; opacity: 0; appearance: none; background: transparent; cursor: pointer; }
+  .preference-card .chevron { top: 50%; transform: translateY(-50%); }
+  .endpoint-stack > .endpoint-label[for="destination-search"] { padding-right: 56px; }
+  .swap-button { width: 36px; min-height: 36px; top: 50%; right: 13px; border-width: 1px; font-size: 17px; line-height: 1; }
+  .endpoint-pin { background: #4c9a6a; }
+  .endpoint-pin i { border: 0; background: #fff; }
+  .map-location-pill > span:first-child { display: inline-flex; color: #344052; font-size: 16px; font-weight: 600; }
+  .map-location-pill > span:first-child svg { width: 17px; height: 17px; fill: none; stroke: currentColor;
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .leaflet-tile { filter: grayscale(.3) saturate(.7) brightness(1.05) contrast(.9); }
+  body.dark-mode .leaflet-tile { filter: grayscale(.3) saturate(.7) brightness(.72) contrast(.9); }
+  body.dark-mode .theme-toggle, body.dark-mode .menu-toggle { border-color: #ffffff52; background: rgba(255,255,255,.12); color: #e7edf2; }
+  body.dark-mode .menu-toggle span { background: #e7edf2; }
+  body.dark-mode .brand p, body.dark-mode .schedule-control > span:first-child,
+  body.dark-mode .schedule-control .schedule-label { color: #c0c9d3; }
+  body.dark-mode .preference-card > strong, body.dark-mode .map-location-pill > span:first-child { color: #edf1f5; }
   @media (min-width: 721px) {
     #panel { width: min(27vw, 420px); }
     #content { top: 14vh; right: 25px; width: min(29vw, 440px); height: 72vh; padding: 0 17px 15px; }
   }
   @media (max-width: 720px) {
+    .topbar { height: var(--header-h); min-height: var(--header-h); }
+    .topbar .brand p { display: none !important; }
+    .menu-toggle span { display: block !important; }
+    #panel { top: auto; bottom: 12px; max-height: 50dvh; height: auto; transform: none; }
     .topbar { grid-template-columns: minmax(0,1fr) auto auto; }
     .brand h1 { font-size: 17px !important; }
     .brand-mark { display: grid !important; width: 36px; height: 36px; border-radius: 12px; }
@@ -667,7 +707,7 @@
     .map-zoom { top: 87px; right: 15px; }
     .map-location-pill { bottom: calc(50dvh + 24px); }
     .help-button { right: 14px; bottom: 16px; }
-    body.has-results #panel { top: 86px; bottom: auto; max-height: 31dvh; }
+    body.has-results #panel { top: calc(var(--header-top) + var(--header-h) + 10px); bottom: auto; max-height: 31dvh; height: auto; }
     body.has-results #content { height: 43dvh; }
     body.has-results .map-location-pill { bottom: calc(43dvh + 20px); }
   }
@@ -713,7 +753,7 @@
       <button type="button" id="zoom_out" aria-label="Zoom out">−</button>
     </div>
     <div class="map-location-pill">
-      <span aria-hidden="true">⌖</span><strong>Bengaluru</strong><i></i><span>Live traffic</span>
+      <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><strong>Bengaluru</strong><i></i><span>Live traffic</span>
       <button id="locate_map" type="button" aria-label="Recenter map on Bengaluru" title="Recenter map">⌾</button>
     </div>
     <button id="help-button" class="help-button" type="button" aria-label="Help" title="About the journey planner">?</button>
@@ -749,16 +789,16 @@
       <fieldset class="trip-section">
         <legend>Timing &amp; preference</legend>
         <div class="schedule-row">
-          <label class="schedule-control"><span aria-hidden="true">◷</span>
+          <label class="schedule-control"><span aria-hidden="true">◷</span><span class="schedule-label" id="departure-mode-label">Leave now</span>
             <select id="departure-mode" aria-label="Departure time mode"><option value="now">Leave now</option><option value="depart">Depart at</option><option value="arrive">Arrive by</option></select><span class="chevron">⌄</span>
           </label>
-          <label class="schedule-control date-control"><span aria-hidden="true">▦</span>
+          <label class="schedule-control date-control"><span aria-hidden="true">▦</span><span class="schedule-label" id="travel-date-label">Today</span>
             <input id="travel-date" type="date" aria-label="Travel date"><span class="chevron">⌄</span>
           </label>
         </div>
         <div class="time-field" id="depart-time-wrap" hidden><label for="depart">Departure time</label><input id="depart" type="time" value="12:00"></div>
         <div class="time-field" id="arrive-time-wrap" hidden><label for="arrive_by">Arrival deadline</label><input id="arrive_by" type="time"></div>
-        <label class="preference-card"><span>Route preference</span><select id="preset"></select><span class="chevron">⌄</span></label>
+        <label class="preference-card"><span>Route preference</span><strong id="preset-label">Balanced</strong><select id="preset" aria-label="Route preference"></select><span class="chevron">⌄</span></label>
       </fieldset>
       <button class="primary-button" id="go" type="submit"><span aria-hidden="true">⌕</span>Find the best routes</button>
       <div class="condition-summary" aria-live="polite" aria-label="Current travel conditions">
@@ -890,7 +930,7 @@ function setTheme(dark) {
 setTheme(storedTheme ? storedTheme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
 themeToggle.addEventListener('click', () => setTheme(!document.body.classList.contains('dark-mode')));
 
-const map = L.map('map').setView([12.9716, 77.5946], 11);
+const map = L.map('map', { zoomControl: false }).setView([12.9716, 77.5946], 11);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
 map.attributionControl.setPrefix(false);
@@ -953,6 +993,16 @@ function minutesOf(t) {
 }
 function localDateValue(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+function updateTravelDateLabel() {
+  const value = $('travel-date').value;
+  if (!value) { $('travel-date-label').textContent = 'Today'; return; }
+  const selected = new Date(`${value}T00:00:00`);
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  $('travel-date-label').textContent = value === localDateValue() ? 'Today' :
+    value === localDateValue(tomorrow) ? 'Tomorrow' :
+      selected.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 function serviceClock(minute) {
   if (minute == null) return '—';
@@ -1059,6 +1109,10 @@ async function init() {
     wireLocationCombobox('destination');
     fillSelect($('preset'), options.presets, v => v.charAt(0).toUpperCase() + v.slice(1));
     if (options.presets.includes('balanced')) $('preset').value = 'balanced';
+    $('preset-label').textContent = $('preset').selectedOptions[0]?.textContent || 'Balanced';
+    $('preset').addEventListener('change', () => {
+      $('preset-label').textContent = $('preset').selectedOptions[0]?.textContent || 'Balanced';
+    });
     fillSelect($('weather'), options.weather, v => v.replace('_', ' ').replace(/^./, c => c.toUpperCase()));
     updateConditionSummary();
     options.modes.forEach(m => $('modes').append(
@@ -1066,8 +1120,11 @@ async function init() {
     updateEndpointMarkers();
     map.setView([12.9716, 77.5946], 11);
     $('travel-date').value = localDateValue();
+    updateTravelDateLabel();
+    $('travel-date').addEventListener('change', updateTravelDateLabel);
     $('fallback_temperature').textContent = `${FALLBACK_TEMPERATURE_C}°`;
     $('departure-mode').addEventListener('change', () => {
+      $('departure-mode-label').textContent = $('departure-mode').selectedOptions[0]?.textContent || 'Leave now';
       $('depart-time-wrap').hidden = $('departure-mode').value !== 'depart';
       $('arrive-time-wrap').hidden = $('departure-mode').value !== 'arrive';
     });
