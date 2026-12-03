@@ -2,12 +2,12 @@
 
 Endpoints in this step: GET / (the page), GET /options, GET /places and POST /plan.
 /weather and /simulate/* come later.
-The app is built by create_app(). It uses the toy graph until the real corridor data
-arrives in M2; only the defaults below change then. Every /plan call builds a fresh
-Mesa model with the request seed, so the same request and seed give the same answer.
+The default app uses the South Bengaluru corridor. Tests and other callers can pass a
+different graph to create_app(). Every /plan call builds a fresh Mesa model with the
+request seed, so the same request and seed give the same answer.
 
 The plan geometry is a straight line through the stop coordinates for now. Stored route
-geometry replaces it in M2.
+geometry will replace it in a later step.
 """
 
 from dataclasses import replace
@@ -18,6 +18,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from nexus.corridor import build_corridor_graph, build_metro_fares
 from nexus.csp import VEHICLE_MODES, Leg, Plan, PlanningContext, Request
 from nexus.fares import Fare, MetroFareTable
 from nexus.graph import Graph
@@ -25,14 +26,13 @@ from nexus.model import NexusModel
 from nexus.planner import format_fare, load_ruleset, load_weights, plan_journey
 from nexus.rules import PRESETS, WEATHER, Situation
 from nexus.search import TimeModel
-from nexus.toy import build_toy_graph
 
 BANNER = (
     "Fares for app-based services are estimated. Traffic and delays are simulated. "
     "Bus data is hand-built for the pilot corridor."
 )
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
-# Toy fares for the toy graph (same values as the unit tests). Replaced in M2.
+# Toy fares for explicitly supplied toy graphs in tests.
 TOY_METRO_FARES = MetroFareTable({("m1", "m2"): 30.0, ("m2", "m3"): 20.0})
 
 
@@ -114,9 +114,11 @@ def create_app(
     time_model: Optional[TimeModel] = None,
     metro_fares: Optional[MetroFareTable] = None,
 ) -> FastAPI:
-    graph = graph if graph is not None else build_toy_graph()
+    default_corridor = graph is None
+    graph = graph if graph is not None else build_corridor_graph()
     time_model = time_model if time_model is not None else TimeModel()
-    metro_fares = metro_fares if metro_fares is not None else TOY_METRO_FARES
+    if metro_fares is None:
+        metro_fares = build_metro_fares() if default_corridor else TOY_METRO_FARES
     ruleset = load_ruleset()
     weights = load_weights()
     places = [node.node_id for node in graph.nodes() if node.kind == "place"]

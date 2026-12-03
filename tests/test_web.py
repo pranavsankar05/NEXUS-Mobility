@@ -1,8 +1,9 @@
 from fastapi.testclient import TestClient
 
-from api.app import app
+from api.app import TOY_METRO_FARES, create_app
+from nexus.toy import build_toy_graph
 
-client = TestClient(app)
+client = TestClient(create_app(build_toy_graph(), metro_fares=TOY_METRO_FARES))
 BODY = {"origin": "p1", "destination": "p3"}
 
 

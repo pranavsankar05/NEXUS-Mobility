@@ -1,7 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from api.app import BANNER, TOY_METRO_FARES, app
+from api.app import BANNER, TOY_METRO_FARES, app, create_app
+from nexus.corridor import PLACES
 from nexus.csp import PlanningContext, Request
 from nexus.model import NexusModel
 from nexus.planner import load_ruleset, load_weights, plan_journey
@@ -9,7 +10,9 @@ from nexus.rules import Situation
 from nexus.search import TimeModel
 from nexus.toy import build_toy_graph
 
-client = TestClient(app)
+toy_graph = build_toy_graph()
+client = TestClient(create_app(toy_graph, metro_fares=TOY_METRO_FARES))
+corridor_client = TestClient(app)
 BODY = {"origin": "p1", "destination": "p3"}
 
 
@@ -22,6 +25,16 @@ def test_places_lists_only_places():
     assert {p["id"] for p in data["places"]} == {"p1", "p2", "p3"}
     first = data["places"][0]
     assert set(first) == {"id", "name", "lat", "lon", "zone", }
+
+
+def test_default_app_uses_the_south_bengaluru_corridor():
+    data = corridor_client.get("/places").json()
+    assert {place["id"] for place in data["places"]} == {row[0] for row in PLACES}
+    response = corridor_client.post(
+        "/plan", json={"origin": "p_gottigere", "destination": "p_madiwala"}
+    )
+    assert response.status_code == 200
+    assert response.json()["plans"]
 
 
 def test_plan_returns_ranked_plans_with_legs_and_path():
@@ -47,7 +60,7 @@ def test_plan_returns_ranked_plans_with_legs_and_path():
 
 
 def test_api_matches_calling_the_planner_directly():
-    model = NexusModel(PlanningContext(build_toy_graph(), TimeModel(), TOY_METRO_FARES), seed=0)
+    model = NexusModel(PlanningContext(toy_graph, TimeModel(), TOY_METRO_FARES), seed=0)
     direct = plan_journey(
         model, Request("p1", "p3", 720.0), Situation(), load_ruleset(), load_weights()
     )

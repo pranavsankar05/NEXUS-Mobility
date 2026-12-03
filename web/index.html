@@ -46,7 +46,7 @@
 </style>
 </head>
 <body>
-<header><h1>NEXUS-Mobility</h1><span>Multimodal route planner (demo on the toy graph)</span></header>
+<header><h1>NEXUS-Mobility</h1><span>South Bengaluru corridor pilot</span></header>
 <main>
   <section id="panel">
     <form id="form">
@@ -109,7 +109,7 @@ const COLORS = { walk: '#6b7385', bus: '#2f855a', metro: '#6b46c1', auto: '#d69e
                  bike_taxi: '#dd6b20', cab: '#1a202c' };
 const NAMES = { walk: 'Walk', bus: 'Bus', metro: 'Metro', auto: 'Auto', bike_taxi: 'Bike taxi', cab: 'Cab' };
 
-const map = L.map('map').setView([12.93, 77.6], 12);
+const map = L.map('map').setView([12.90, 77.61], 12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
 let planLayers = [];
