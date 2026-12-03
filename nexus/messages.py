@@ -143,6 +143,7 @@ class Disruption(Message):
     target: str  # an edge id, a route id or a mode
     delay_min: float = 0.0
     until_min: Optional[float] = None  # minute the disruption ends, None = unknown
+    value: Optional[float] = None  # rain severity or surge multiplier, when applicable
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -152,6 +153,7 @@ class Disruption(Message):
         _need_non_negative(self.delay_min, "delay_min")
         if self.until_min is not None and self.until_min < self.minute:
             raise ValueError("until_min must not be before minute")
+        _need_non_negative(self.value, "value")
 
 
 class MessageLog:

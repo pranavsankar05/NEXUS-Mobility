@@ -13,6 +13,7 @@ and metro station hops.
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -20,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from nexus.corridor import build_corridor_graph, build_metro_fares
-from nexus.csp import VEHICLE_MODES, Leg, Plan, PlanningContext, Request
+from nexus.csp import VEHICLE_MODES, Leg, Plan, PlanningContext, Request, make_plan
 from nexus.fares import Fare, MetroFareTable
 from nexus.geometry import base_map_lines, edge_coordinates, load_route_geometries
 from nexus.graph import Graph
@@ -30,6 +31,7 @@ from nexus.planner import format_fare, load_ruleset, load_weights, plan_journey
 from nexus.reliability import estimate_reliability
 from nexus.rules import PRESETS, WEATHER, Situation
 from nexus.search import TimeModel
+from nexus.simulation import JourneySimulation
 
 BANNER = (
     "Fares for app-based services are estimated. Traffic and delays are simulated. "
@@ -58,6 +60,27 @@ class PlanBody(BaseModel):
     avoided_modes: List[str] = []
     seed: int = 0
     top_n: int = Field(3, ge=1, le=5)
+
+
+class SimulationStartBody(BaseModel):
+    origin: str
+    destination: str
+    edge_ids: List[str]
+    depart_min: float = Field(720.0, ge=0)
+    seed: int = 0
+    traffic_level: float = Field(0.0, ge=0, le=1)
+    weather: str = "clear"
+
+
+class SimulationStepBody(BaseModel):
+    minutes: float = Field(1.0, gt=0, le=60)
+
+
+class SimulationEventBody(BaseModel):
+    cause: str
+    target: Optional[str] = None
+    delay_min: float = Field(0.0, ge=0)
+    value: Optional[float] = Field(None, ge=0)
 
 
 # ---- JSON helpers -----------------------------------------------------
@@ -134,6 +157,7 @@ def create_app(
 
     app = FastAPI(title="NEXUS-Mobility")
     app.mount("/static", StaticFiles(directory=WEB_DIR / "vendor"), name="static")
+    simulations: Dict[str, JourneySimulation] = {}
 
     @app.get("/")
     def get_index() -> FileResponse:
@@ -230,8 +254,8 @@ def create_app(
         }
 
         plans = []
-        for position, (scored, explanation) in enumerate(
-            zip(result.ranking.top, result.explanations), start=1
+        for position, (scored, explanation, fallbacks) in enumerate(
+            zip(result.ranking.top, result.explanations, result.fallbacks), start=1
         ):
             plans.append(
                 {
@@ -249,6 +273,15 @@ def create_app(
                     "reliability": reliability_by_edges[
                         scored.plan.edge_ids()
                     ].to_dict(),
+                    "fallbacks": [
+                        {
+                            "transfer": fallback.transfer,
+                            "at": place_json(graph, fallback.node_id),
+                            "after_edge_count": fallback.after_edge_count,
+                            "plan": plan_json(graph, fallback.plan, geometries),
+                        }
+                        for fallback in fallbacks
+                    ],
                 }
             )
         suggestions = [
@@ -284,6 +317,77 @@ def create_app(
             "considered": result.candidates.considered,
             "rejected": result.candidates.rejected,
         }
+
+    @app.post("/simulate/start")
+    def start_simulation(body: SimulationStartBody) -> Dict[str, Any]:
+        if body.origin not in places or body.destination not in places:
+            raise HTTPException(status_code=404, detail="unknown origin or destination")
+        if body.weather not in WEATHER:
+            raise HTTPException(status_code=422, detail=f"weather must be one of {WEATHER}")
+        try:
+            ctx = PlanningContext(
+                graph,
+                replace(time_model, traffic_level=body.traffic_level),
+                metro_fares,
+                surge=model_settings.planning_surge,
+            )
+            edges = [graph.edge(edge_id) for edge_id in body.edge_ids]
+            plan = make_plan(ctx, body.origin, body.depart_min, edges)
+            if plan.destination != body.destination:
+                raise ValueError("edge_ids do not end at the requested destination")
+        except (KeyError, ValueError) as error:
+            raise HTTPException(status_code=422, detail=str(error))
+
+        simulation_id = uuid4().hex
+        simulation = JourneySimulation(
+            simulation_id,
+            plan,
+            graph,
+            body.seed,
+            time_noise_sigma=model_settings.execution_noise_sigma,
+            weather=body.weather,
+        )
+        simulations[simulation_id] = simulation
+        if len(simulations) > 100:
+            oldest = next(iter(simulations))
+            if oldest != simulation_id:
+                del simulations[oldest]
+        return simulation.to_dict()
+
+    @app.get("/simulate/{simulation_id}")
+    def get_simulation(simulation_id: str) -> Dict[str, Any]:
+        simulation = simulations.get(simulation_id)
+        if simulation is None:
+            raise HTTPException(status_code=404, detail="unknown simulation_id")
+        return simulation.to_dict()
+
+    @app.post("/simulate/{simulation_id}/step")
+    def step_simulation(
+        simulation_id: str, body: SimulationStepBody
+    ) -> Dict[str, Any]:
+        simulation = simulations.get(simulation_id)
+        if simulation is None:
+            raise HTTPException(status_code=404, detail="unknown simulation_id")
+        simulation.advance(body.minutes)
+        return simulation.to_dict()
+
+    @app.post("/simulate/{simulation_id}/event")
+    def inject_simulation_event(
+        simulation_id: str, body: SimulationEventBody
+    ) -> Dict[str, Any]:
+        simulation = simulations.get(simulation_id)
+        if simulation is None:
+            raise HTTPException(status_code=404, detail="unknown simulation_id")
+        try:
+            simulation.inject(
+                body.cause,
+                target=body.target,
+                delay_min=body.delay_min,
+                value=body.value,
+            )
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error))
+        return simulation.to_dict()
 
     return app
 

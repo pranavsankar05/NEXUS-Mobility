@@ -87,6 +87,14 @@ class Explanation:
         return "\n".join(self.lines)
 
 
+@dataclass(frozen=True)
+class TransferFallback:
+    transfer: int
+    node_id: str
+    after_edge_count: int
+    plan: Plan
+
+
 def explain_plan(graph: Graph, scored: ScoredPlan, position: int, weights) -> Explanation:
     plan, ev = scored.plan, scored.evaluation
     lines = [
@@ -136,6 +144,7 @@ class JourneyPlan:
     candidates: Candidates
     ranking: Ranking
     explanations: Tuple[Explanation, ...]  # one per top plan, same order
+    fallbacks: Tuple[Tuple[TransferFallback, ...], ...]  # one group per top plan
     suggestion_notes: Tuple[str, ...]
     relaxations: Tuple[Relaxation, ...]  # only when no plan is feasible
     relaxation_notes: Tuple[str, ...]
@@ -174,6 +183,10 @@ def plan_journey(
             )
             hints.append(Relaxation(name, max(0.0, needed_by(best, request)), best))
         relaxations = tuple(hints)
+    fallbacks = tuple(
+        _transfer_fallbacks(scored.plan, ranking.scored)
+        for scored in ranking.top
+    )
     return JourneyPlan(
         request=request,
         candidates=candidates,
@@ -182,8 +195,41 @@ def plan_journey(
             explain_plan(graph, scored, i, ranking.weights)
             for i, scored in enumerate(ranking.top, start=1)
         ),
+        fallbacks=fallbacks,
         suggestion_notes=tuple(explain_suggestion(graph, s) for s in ranking.suggestions),
         relaxations=relaxations,
         relaxation_notes=tuple(explain_relaxation(graph, hint) for hint in relaxations),
         message_count=candidates.messages,
     )
+
+
+def _transfer_fallbacks(plan: Plan, ranked_candidates) -> Tuple[TransferFallback, ...]:
+    """Find the best feasible alternate continuation after each vehicle transfer.
+
+    A candidate qualifies only when it follows the selected plan through the
+    arriving vehicle leg, so its alternate suffix is available at that transfer.
+    """
+    prefix = []
+    transfer_number = 0
+    fallbacks = []
+    vehicle_legs = [i for i, leg in enumerate(plan.legs) if leg.mode != "walk"]
+    for leg_index, leg in enumerate(plan.legs):
+        prefix.extend(edge.edge_id for edge in leg.edges)
+        if leg_index not in vehicle_legs[:-1]:
+            continue
+        transfer_number += 1
+        prefix_ids = tuple(prefix)
+        chosen = next(
+            (
+                candidate.plan
+                for candidate in ranked_candidates
+                if candidate.plan.edge_ids()[: len(prefix_ids)] == prefix_ids
+                and candidate.plan.edge_ids() != plan.edge_ids()
+            ),
+            None,
+        )
+        if chosen is not None:
+            fallbacks.append(
+                TransferFallback(transfer_number, leg.end_node, len(prefix_ids), chosen)
+            )
+    return tuple(fallbacks)

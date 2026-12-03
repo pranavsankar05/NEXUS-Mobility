@@ -100,9 +100,23 @@
     <div id="results"></div>
     <fieldset style="margin-top:12px">
       <legend>Journey simulation</legend>
-      <div class="muted">Rain, delay, closure and surge events arrive in milestone M5.</div>
-      <button disabled>Start</button> <button disabled>Rain</button>
-      <button disabled>Delay</button> <button disabled>Closure</button> <button disabled>Surge</button>
+      <div class="row">
+        <button id="simulation_start" type="button" disabled>Start selected plan</button>
+        <button id="simulation_step" type="button" disabled>Advance 1 min</button>
+      </div>
+      <div class="row">
+        <label>Event <select id="simulation_cause">
+          <option value="rain">Rain</option><option value="delay">Delay</option>
+          <option value="closure">Closure</option><option value="surge">Surge</option>
+        </select></label>
+        <label>Target (mode, route or edge) <input id="simulation_target" value="metro"></label>
+      </div>
+      <div class="row">
+        <label>Delay min / severity / surge multiplier
+          <input id="simulation_value" type="number" min="0" step="0.1" value="1"></label>
+        <button id="simulation_inject" type="button" disabled>Inject event</button>
+      </div>
+      <div id="simulation_status" class="muted">Plan a journey, then start one of its options.</div>
     </fieldset>
   </section>
   <div id="map"></div>
@@ -119,6 +133,9 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 map.attributionControl.setPrefix(false);
 let planLayers = [];
 let places = [];
+let latestPlans = [];
+let selectedPlanIndex = 0;
+let activeSimulationId = null;
 
 function el(tag, props, ...kids) {
   const node = document.createElement(tag);
@@ -192,6 +209,7 @@ function drawPlans(plans) {
 }
 
 function selectPlan(index) {
+  selectedPlanIndex = index;
   planLayers.forEach((group, j) => group.forEach(line => {
     line.setStyle({ weight: j === index ? 7 : 3, opacity: j === index ? .95 : .3 });
     if (j === index) line.bringToFront();
@@ -218,12 +236,27 @@ function planCard(plan, index) {
     `time P10–P90 ${reliability.time_p10_min.toFixed(0)}–${reliability.time_p90_min.toFixed(0)} min; ` +
     `fare P10–P90 Rs ${reliability.fare_p10.toFixed(0)}–${reliability.fare_p90.toFixed(0)}; ` +
     `leave by ${serviceClock(reliability.leave_by_min)} for 90% confidence.` : '';
+  const fallbackText = (plan.fallbacks || []).map(fallback => {
+    let edgesToSkip = fallback.after_edge_count;
+    const continuation = fallback.plan.legs.filter(leg => {
+      if (edgesToSkip >= leg.edge_ids.length) {
+        edgesToSkip -= leg.edge_ids.length;
+        return false;
+      }
+      return true;
+    });
+    const alternate = continuation.map(leg =>
+      `${NAMES[leg.mode] || leg.mode}${leg.route_id ? ' ' + leg.route_id : ''} to ${leg.to.name}`
+    ).join('; ');
+    return `Fallback at ${fallback.at.name}: continue via ${alternate}.`;
+  }).join(' ');
   const card = el('div', { className: 'card' },
     el('h3', { textContent: `Option ${plan.rank}: ${plan.total_minutes.toFixed(0)} min, ${plan.fare.text}` }),
     chips, legs,
     el('div', { className: 'muted',
       textContent: `${plan.transfers} transfer(s), ${plan.walk_minutes.toFixed(0)} min walking` }),
     el('div', { className: 'muted', textContent: reliabilityText }),
+    el('div', { className: 'muted', textContent: fallbackText }),
     el('pre', { textContent: plan.explanation }));
   card.addEventListener('click', () => selectPlan(index));
   return card;
@@ -236,6 +269,8 @@ function render(data) {
     box.append(el('div', { className: 'note error', textContent: 'No feasible plan for these limits.' }));
   }
   data.plans.forEach((plan, i) => box.append(planCard(plan, i)));
+  latestPlans = data.plans;
+  $('simulation_start').disabled = !latestPlans.length;
   data.suggestions.forEach(s => box.append(el('div', { className: 'note', textContent: s.note })));
   data.what_would_change_this.forEach(h => box.append(el('div', { className: 'note', textContent: h.note })));
   box.append(el('div', { className: 'muted',
@@ -244,6 +279,69 @@ function render(data) {
   drawPlans(data.plans);
   if (data.plans.length) selectPlan(0);
 }
+
+async function simulationRequest(path, body) {
+  const response = await fetch(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
+  return data;
+}
+
+function renderSimulation(state) {
+  activeSimulationId = state.simulation_id;
+  const details = `${state.status}; ${state.elapsed_min.toFixed(1)} min elapsed; ` +
+    `${state.current_node_name}; ${state.remaining_min.toFixed(1)} min estimated remaining; ` +
+    `fare Rs ${state.fare_low.toFixed(0)}–${state.fare_high.toFixed(0)}; ${state.weather}; ` +
+    `${state.events.length} event(s).`;
+  $('simulation_status').textContent = state.disruption_reason ?
+    `${details} ${state.disruption_reason} Replanning is not available yet.` : details;
+  $('simulation_step').disabled = state.status !== 'in_progress';
+  $('simulation_inject').disabled = state.status === 'completed';
+}
+
+$('simulation_start').addEventListener('click', async () => {
+  const plan = latestPlans[selectedPlanIndex];
+  if (!plan) return;
+  $('simulation_status').textContent = 'Starting simulation...';
+  try {
+    const state = await simulationRequest('/simulate/start', {
+      origin: plan.origin, destination: plan.destination,
+      edge_ids: plan.legs.flatMap(leg => leg.edge_ids),
+      depart_min: minutesOf($('depart').value), seed: Number($('seed').value),
+      traffic_level: Number($('traffic_level').value), weather: $('weather').value,
+    });
+    renderSimulation(state);
+  } catch (error) {
+    $('simulation_status').textContent = 'Simulation error: ' + error.message;
+  }
+});
+
+$('simulation_step').addEventListener('click', async () => {
+  if (!activeSimulationId) return;
+  try {
+    renderSimulation(await simulationRequest(`/simulate/${activeSimulationId}/step`, { minutes: 1 }));
+  } catch (error) {
+    $('simulation_status').textContent = 'Simulation error: ' + error.message;
+  }
+});
+
+$('simulation_inject').addEventListener('click', async () => {
+  if (!activeSimulationId) return;
+  const cause = $('simulation_cause').value;
+  const target = $('simulation_target').value.trim();
+  const value = Number($('simulation_value').value);
+  const event = { cause };
+  if (cause !== 'rain') event.target = target;
+  if (cause === 'delay') event.delay_min = value;
+  if (cause === 'rain' || cause === 'surge') event.value = value;
+  try {
+    renderSimulation(await simulationRequest(`/simulate/${activeSimulationId}/event`, event));
+  } catch (error) {
+    $('simulation_status').textContent = 'Simulation error: ' + error.message;
+  }
+});
 
 $('form').addEventListener('submit', async event => {
   event.preventDefault();
