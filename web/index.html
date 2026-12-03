@@ -322,13 +322,14 @@
     color: #344255; font-size: 11px; font-weight: 750; white-space: nowrap; }
   #status { padding: 3px 2px; }
   #results { flex: 1; padding: 4px 1px 12px; }
-  .card { position: relative; padding: 18px 17px; margin: 10px 0; border: 1px solid #26364b1c;
+  .card { position: relative; padding: 10px 13px; margin: 7px 0; border: 1px solid #26364b1c;
     border-radius: 16px; background: #ffffffad; box-shadow: 0 7px 20px #1d30450c; }
-  .card h3 { margin-bottom: 10px; font-size: 12px; }
-  .card .chip { margin-right: 5px; margin-bottom: 7px; padding: 4px 8px; border-radius: 7px; font-size: 9px; }
-  .route-details { margin-top: 8px; border-top: 1px solid #64748b1a; padding-top: 8px; }
+  .card h3 { margin-bottom: 5px; font-size: 12px; line-height: 1.35; }
+  .card .chip { margin-right: 5px; margin-bottom: 3px; padding: 3px 7px; border-radius: 7px; font-size: 9px; }
+  .route-details { margin-top: 5px; border-top: 1px solid #64748b1a; padding-top: 5px; }
   .route-details summary { cursor: pointer; color: #5c6b7e; font-size: 10px; font-weight: 650; }
-  .route-details[open] summary { margin-bottom: 7px; }
+  .route-details[open] summary { margin-bottom: 5px; }
+  .card > .muted { line-height: 1.4; }
   .card.selected { border-color: #242a32a6; background: #ffffffe0; box-shadow: 0 0 0 1px #242a3220, 0 10px 24px #1d304514; }
   .card.selected::before { position: absolute; top: 15px; bottom: 15px; left: -1px; width: 3px;
     border-radius: 0 5px 5px 0; background: #171b21; content: ''; }
@@ -394,7 +395,8 @@
     .surface-heading h2 { font-size: 19px; }
     #simulation_start { min-height: 46px; font-size: 12px; }
   }
-  #content.results-hidden { display: none; }
+  #content { transition: opacity .2s ease, transform .2s ease, visibility .2s; }
+  #content.results-hidden { visibility: hidden; opacity: 0; pointer-events: none; transform: translateX(12px); }
   .map-legend { left: 50%; right: auto; bottom: 13px; transform: translateX(-50%);
     display: flex; align-items: center; justify-content: center; gap: 15px; width: max-content;
     max-width: calc(100vw - 24px); padding: 4px 8px; border: 0; border-radius: 0;
@@ -628,6 +630,14 @@ function numOrNull(id) {
   const v = $(id).value.trim();
   return v === '' ? null : Number(v);
 }
+function showResultsPanel() {
+  hasSubmittedPlan = true;
+  $('content').classList.remove('results-hidden');
+  document.querySelectorAll('.tab-button').forEach(tab =>
+    tab.classList.toggle('active', tab.dataset.tab === 'route-view'));
+  document.querySelectorAll('.tab-view').forEach(view =>
+    view.classList.toggle('active', view.id === 'route-view'));
+}
 function minutesOf(t) {
   const [h, m] = t.split(':').map(Number);
   return h * 60 + m;
@@ -852,6 +862,7 @@ function planCard(plan, index) {
 }
 
 function render(data) {
+  showResultsPanel();
   const box = $('results');
   box.replaceChildren(el('div', { className: 'banner', textContent: data.banner }));
   $('plans_heading').textContent = 'Suggested routes';
@@ -963,8 +974,7 @@ $('form').addEventListener('submit', async event => {
     avoided_modes: [...document.querySelectorAll('#modes input:checked')].map(i => i.value),
   };
   lastPlanRequest = body;
-  hasSubmittedPlan = true;
-  $('content').classList.remove('results-hidden');
+  showResultsPanel();
   $('go').disabled = true;
   $('status').className = 'muted';
   $('status').textContent = 'Planning...';
@@ -982,6 +992,7 @@ $('form').addEventListener('submit', async event => {
     $('go').disabled = false;
   }
 });
+$('go').addEventListener('click', showResultsPanel);
 $('weather_refresh').addEventListener('click', async () => {
   const place = $('origin').value;
   if (!place) return;
