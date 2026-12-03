@@ -40,8 +40,7 @@ from nexus.search import TimeModel
 from nexus.simulation import JourneySimulation
 
 BANNER = (
-    "Fares for app-based services are estimated. Traffic and delays are simulated. "
-    "Bus data is hand-built for the pilot corridor."
+    "Fares are estimates. Traffic and delays are simulated; bus routes use pilot data."
 )
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 # Toy fares for explicitly supplied toy graphs in tests.

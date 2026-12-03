@@ -15,14 +15,15 @@
           --muted: #66758b; --line: #d9e0e9; --panel: #fff; --canvas: #f3f6fa; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--canvas); color: var(--ink);
-         font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+         font: 13px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+         letter-spacing: -.012em; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
   button, input, select { font: inherit; }
   .topbar { min-height: 74px; display: flex; align-items: center; justify-content: space-between;
             gap: 20px; padding: 10px 22px; color: #fff; background: linear-gradient(110deg, #111c30, #233650); }
   .brand { display: flex; align-items: center; gap: 12px; min-width: 270px; }
   .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px;
                 background: #ffffff1a; font-size: 20px; }
-  .brand h1 { margin: 0; font-size: 17px; letter-spacing: .1px; }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 680; letter-spacing: -.035em; }
   .brand p { margin: 1px 0 0; color: #c4ccda; font-size: 10px; }
   .system-pill { padding: 3px 8px; border: 1px solid #47bb9a55; border-radius: 12px;
                  background: #1f8c6b2c; color: #a8ead4; font-size: 10px; white-space: nowrap; }
@@ -65,7 +66,7 @@
   .map-surface { display: flex; flex-direction: column; }
   .surface-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px;
                      min-height: 51px; padding: 0 15px; border-bottom: 1px solid #edf0f4; }
-  .surface-heading h2 { margin: 0; font-size: 13px; }
+  .surface-heading h2 { margin: 0; font-size: 13px; font-weight: 680; letter-spacing: -.03em; }
   .surface-heading span { color: var(--muted); font-size: 10px; }
   .map-wrap { position: relative; flex: 1; min-height: 360px; margin: 11px; overflow: hidden;
               border: 1px solid #e1e6ed; border-radius: 8px; background: #e8edf1; }
@@ -96,7 +97,7 @@
           cursor: pointer; transition: border-color .15s, box-shadow .15s; }
   .card:hover { border-color: #aabbd1; }
   .card.selected { border-color: #7ca2eb; background: #f3f7ff; box-shadow: 0 0 0 2px #2864df12; }
-  .card h3 { margin: 0 0 7px; font-size: 11px; font-weight: 700; }
+  .card h3 { margin: 0 0 7px; font-size: 11px; font-weight: 680; letter-spacing: -.02em; }
   .chip { display: inline-block; padding: 2px 7px; border-radius: 5px; color: #fff; font-size: 9px;
           margin: 0 4px 4px 0; }
   .card ul { margin: 5px 0; padding-left: 16px; color: #425067; font-size: 10px; }
@@ -174,7 +175,7 @@
     background: var(--glass); box-shadow: 0 18px 48px #14233626, inset 0 1px #ffffffa8;
     backdrop-filter: blur(22px) saturate(145%); -webkit-backdrop-filter: blur(22px) saturate(145%); }
   #panel { left: 18px; width: 320px; padding: 19px 18px 16px; overflow-y: auto; }
-  #panel h2 { margin: 0; font-size: 17px; letter-spacing: -.3px; }
+  #panel h2 { margin: 0; font-size: 17px; font-weight: 680; letter-spacing: -.04em; }
   #panel .panel-intro { margin: 3px 0 15px; color: var(--muted); font-size: 11px; }
   #content { right: 18px; width: min(440px, calc(100vw - 385px)); display: flex; flex-direction: column;
     padding: 0 14px 12px; }
@@ -291,7 +292,7 @@
   #panel, #content { top: 14vh; bottom: auto; border-radius: 22px; }
   #panel { width: min(30vw, 420px); max-height: 76vh; padding: 22px 22px 18px; }
   #content { width: min(33vw, 500px); height: 72vh; display: flex; padding: 0 20px 18px; }
-  #panel h2 { font-size: 25px; line-height: 1.1; letter-spacing: -.8px; }
+  #panel h2 { font-size: 25px; line-height: 1.1; font-weight: 620; letter-spacing: -.055em; }
   #panel .panel-intro { margin: 7px 0 21px; font-size: 13px; line-height: 1.5; }
   #panel .trip-section { border: 0; margin-bottom: 12px; padding: 0; }
   #panel .trip-section legend { display: none; }
@@ -316,7 +317,7 @@
   #content .tabbar { display: none; }
   #content .tab-view { flex: 1; }
   .surface-heading { min-height: 76px; padding: 4px 2px 13px; }
-  .surface-heading h2 { font-size: 23px; letter-spacing: -.5px; }
+  .surface-heading h2 { font-size: 23px; font-weight: 620; letter-spacing: -.045em; }
   .surface-heading span { color: #67758a; font-size: 12px; }
   .surface-heading .plan-count { padding: 8px 12px; border-radius: 20px; background: #17202d0d;
     color: #344255; font-size: 11px; font-weight: 750; white-space: nowrap; }
@@ -439,8 +440,8 @@
 <header class="topbar">
   <div class="brand">
     <div class="brand-mark" aria-hidden="true">▤</div>
-    <div><h1>NEXUS-Mobility</h1><p>A Multi-Agent Cooperative Decision-Making System for Adaptive Urban Transportation</p></div>
-    <span class="system-pill">System Ready · Mesa 3.5.1</span>
+    <div><h1>NEXUS Mobility</h1><p>Bengaluru mobility</p></div>
+    <span class="system-pill">Services live</span>
   </div>
   <nav class="tabbar" aria-label="Main navigation">
     <button class="tab-button active" data-tab="route-view" aria-label="Route planner and map">▣ &nbsp;Plan</button>
@@ -448,7 +449,7 @@
     <button class="tab-button" data-tab="benchmarks-view" aria-label="AI benchmarks">▥ &nbsp;Insights</button>
     <button class="tab-button" data-tab="architecture-view" aria-label="System architecture">♧</button>
   </nav>
-  <div class="top-meta"><span id="clock">◷ --:--</span><span>ϟ Seeded Agent Engine</span><span>⌖ South Bengaluru Pilot</span></div>
+  <div class="top-meta"><span id="clock">◷ --:--</span><span>ϟ Planning engine</span><span>⌖ South Bengaluru</span></div>
 </header>
 <main>
   <div id="map-canvas" aria-label="South Bengaluru interactive transit map">
@@ -468,8 +469,8 @@
   </div>
   <section id="panel">
     <p class="panel-eyebrow">✧ &nbsp;Smart journey planner</p>
-    <h2>Where are you headed?</h2>
-    <p class="panel-intro">Find your best route across Bengaluru.</p>
+    <h2>Where to?</h2>
+    <p class="panel-intro">Find a better way across Bengaluru.</p>
     <form id="form">
       <fieldset class="trip-section">
         <legend>Route</legend>
@@ -477,20 +478,20 @@
         <div class="row"><label>To <select id="destination"></select></label></div>
       </fieldset>
       <fieldset class="trip-section">
-        <legend>Departure &amp; priority</legend>
+        <legend>Timing &amp; preference</legend>
         <div class="conditions-grid">
           <div class="row"><label>Depart <input id="depart" type="time" value="12:00"></label></div>
           <div class="row"><label>Arrive by <input id="arrive_by" type="time"></label></div>
-          <div class="row wide"><label>Route priority <select id="preset"></select></label></div>
+          <div class="row wide"><label>Preference <select id="preset"></select></label></div>
         </div>
       </fieldset>
-      <button class="primary-button" id="go" type="submit">⌕ &nbsp;Find the best routes</button>
+      <button class="primary-button" id="go" type="submit">⌕ &nbsp;Find routes</button>
       <div class="condition-summary" aria-live="polite">
-        <span id="condition_weather">Weather · —</span><span id="condition_traffic">Traffic · Low</span>
-        <span id="condition_crowding">Crowding · Low</span>
+        <span id="condition_weather">Clear</span><span id="condition_traffic">Light traffic</span>
+        <span id="condition_crowding">Light crowds</span>
       </div>
       <details class="advanced-settings">
-        <summary>More options</summary>
+        <summary>Preferences &amp; limits</summary>
       <fieldset class="trip-section">
         <legend>Travel conditions</legend>
         <div class="conditions-grid">
@@ -515,20 +516,20 @@
         <label>Avoid modes</label><div class="modes" id="modes"></div>
       </fieldset>
       <fieldset class="trip-section">
-        <legend>Advanced</legend>
+        <legend>Simulation</legend>
         <div class="conditions-grid">
-          <div class="row wide"><label>Experiment seed <input id="seed" type="number" min="0" step="1" value="0"></label></div>
+          <div class="row wide"><label>Scenario seed <input id="seed" type="number" min="0" step="1" value="0"></label></div>
         </div>
-        <p class="muted">Reliability ranges are simulated.</p>
+        <p class="muted">Travel time and reliability are estimates.</p>
       </fieldset>
       </details>
     </form>
     <details class="advanced-settings engine-settings">
-      <summary>Engine activity</summary>
+      <summary>System activity</summary>
       <div class="side-metrics">
-        <div class="metric"><span>Agents active</span><strong id="metric_agents">—</strong></div>
-        <div class="metric"><span>CFP Messages</span><strong id="metric_messages">—</strong></div>
-        <div class="metric"><span>Negotiation Rounds</span><strong id="metric_rounds">—</strong></div>
+        <div class="metric"><span>Services</span><strong id="metric_agents">—</strong></div>
+        <div class="metric"><span>Agent messages</span><strong id="metric_messages">—</strong></div>
+        <div class="metric"><span>Planning rounds</span><strong id="metric_rounds">—</strong></div>
       </div>
     </details>
   </section>
@@ -536,58 +537,58 @@
     <section class="tab-view active" id="route-view">
       <div class="route-grid">
         <section class="surface plans-surface">
-          <div class="surface-heading"><div><h2 id="plans_heading">Suggested routes</h2><span id="plans_subheading">Plan a trip to compare your options</span></div>
+          <div class="surface-heading"><div><h2 id="plans_heading">Suggested routes</h2><span id="plans_subheading">Your routes will appear here</span></div>
             <span class="plan-count" id="plan_count">0 routes</span></div>
           <div id="status" class="muted"></div>
           <div id="results"></div>
-          <button id="simulation_start" type="button" disabled>Start selected journey &nbsp;➜</button>
+          <button id="simulation_start" type="button" disabled>Start this journey &nbsp;➜</button>
         </section>
       </div>
     </section>
     <section class="tab-view" id="simulation-view">
       <div class="sim-layout">
         <section class="surface sim-controls">
-          <div class="surface-heading"><h2>Live Mesa Journey Simulation</h2><span>Seeded trip execution</span></div>
-          <p class="muted">Start a plan from Route Planner, then advance the journey and inject an event.</p>
+          <div class="surface-heading"><h2>Live journey</h2><span>Scenario controls</span></div>
+          <p class="muted">Start a journey, advance it, and apply a delay or disruption.</p>
           <div class="row"><button id="simulation_step" type="button" disabled>Advance 1 min</button></div>
           <div class="row">
             <label>Event <select id="simulation_cause">
               <option value="rain">Rain</option><option value="delay">Delay</option>
               <option value="closure">Closure</option><option value="surge">Surge</option>
             </select></label>
-            <label>Target (mode, route or edge) <input id="simulation_target" value="metro"></label>
+            <label>Applies to <input id="simulation_target" value="metro"></label>
           </div>
           <div class="row">
-            <label>Delay min / rain severity / surge multiplier
+            <label>Delay / intensity
               <input id="simulation_value" type="number" min="0" step="0.1" value="1"></label>
             <button id="simulation_inject" type="button" disabled>Inject event</button>
           </div>
-          <div id="simulation_status" class="note">No active simulation.</div>
+          <div id="simulation_status" class="note">No journey in progress.</div>
         </section>
       </div>
     </section>
     <section class="tab-view" id="benchmarks-view">
       <div class="benchmark-layout">
-        <section class="benchmark-card"><h2>AI Benchmarks · M6 complete</h2>
-          <p class="benchmark-meta" id="benchmark_status">Loading completed results…</p>
+        <section class="benchmark-card"><h2>Planning insights</h2>
+          <p class="benchmark-meta" id="benchmark_status">Loading insights…</p>
           <div class="benchmark-table-wrap"><table class="benchmark-table">
-            <thead><tr><th>Config</th><th>Success</th><th>Time (min)</th><th>Fare (Rs)</th><th>Transfers</th><th>Walk (min)</th><th>Messages</th></tr></thead>
+            <thead><tr><th>Method</th><th>Found</th><th>Time</th><th>Fare</th><th>Transfers</th><th>Walk</th><th>Messages</th></tr></thead>
             <tbody id="benchmark_rows"><tr><td colspan="7">Loading…</td></tr></tbody>
           </table></div>
-          <img class="benchmark-chart" src="/benchmarks/chart.svg" alt="M6 mean time and fare by configuration with standard deviation error bars">
-          <p class="benchmark-meta">Bars show mean journey time and fare. Error bars show ±1 sample standard deviation.</p>
-          <div class="benchmark-links"><a href="/benchmarks/report" target="_blank" rel="noopener">Open full M6 report</a><a href="/benchmarks/chart.svg" target="_blank" rel="noopener">Open chart</a></div>
+          <img class="benchmark-chart" src="/benchmarks/chart.svg" alt="Average travel time and fare by planning method">
+          <p class="benchmark-meta">Average time and fare; bars show variation across runs.</p>
+          <div class="benchmark-links"><a href="/benchmarks/report" target="_blank" rel="noopener">View full report</a><a href="/benchmarks/chart.svg" target="_blank" rel="noopener">View chart</a></div>
         </section>
       </div>
     </section>
     <section class="tab-view" id="architecture-view">
       <div class="info-layout">
-        <section class="info-card"><h2>System Architecture</h2>
-          <p>Trip requests enter the FastAPI service, which creates a seeded Mesa model. The Commuter agent requests offers from bus, metro, auto, and on-demand service agents. Candidate plans are checked by the constraint engine, ranked, and shown with route geometry and reliability estimates.</p>
+        <section class="info-card"><h2>How it works</h2>
+          <p>Each request brings together local transport services, checks route constraints, and ranks the best options for your trip.</p>
           <div class="architecture-grid">
-            <article class="info-card"><h3>Web interface</h3><p>Plain JavaScript, Leaflet, OpenStreetMap tiles.</p></article>
-            <article class="info-card"><h3>Agent layer</h3><p>Mesa model, Commuter, and mode-specific service agents.</p></article>
-            <article class="info-card"><h3>Planning engine</h3><p>Graph search, constraints, rules, scoring, and seeded reliability.</p></article>
+            <article class="info-card"><h3>Map</h3><p>Explore routes across Bengaluru.</p></article>
+            <article class="info-card"><h3>Services</h3><p>Compare metro, bus, auto, and on-demand travel.</p></article>
+            <article class="info-card"><h3>Route planner</h3><p>Balance time, cost, transfers, and comfort.</p></article>
           </div>
         </section>
       </div>
@@ -681,10 +682,10 @@ function updateConditionSummary() {
   const weather = $('weather').value || 'clear';
   const traffic = Number($('traffic_level').value || 0);
   const crowding = Number($('crowding_level').value || 0);
-  const level = value => value < .34 ? 'Low' : value < .67 ? 'Moderate' : 'High';
-  $('condition_weather').textContent = `Weather · ${weather.replace('_', ' ')}`;
-  $('condition_traffic').textContent = `Traffic · ${level(traffic)}`;
-  $('condition_crowding').textContent = `Crowding · ${level(crowding)}`;
+  const level = value => value < .34 ? 'Light' : value < .67 ? 'Moderate' : 'Heavy';
+  $('condition_weather').textContent = weather.replace('_', ' ').replace(/^./, c => c.toUpperCase());
+  $('condition_traffic').textContent = `${level(traffic)} traffic`;
+  $('condition_crowding').textContent = `${level(crowding)} crowds`;
 }
 
 async function init() {
@@ -696,9 +697,9 @@ async function init() {
     fillSelect($('origin'), places, p => p.name);
     fillSelect($('destination'), places, p => p.name);
     if (places.length > 1) $('destination').value = places[places.length - 1].id;
-    fillSelect($('preset'), options.presets, v => v);
+    fillSelect($('preset'), options.presets, v => v.charAt(0).toUpperCase() + v.slice(1));
     if (options.presets.includes('balanced')) $('preset').value = 'balanced';
-    fillSelect($('weather'), options.weather, v => v);
+    fillSelect($('weather'), options.weather, v => v.replace('_', ' ').replace(/^./, c => c.toUpperCase()));
     updateConditionSummary();
     options.modes.forEach(m => $('modes').append(
       el('label', {}, el('input', { type: 'checkbox', value: m }), NAMES[m] || m)));
@@ -712,7 +713,7 @@ async function init() {
     updateEndpointMarkers();
     if (places.length) map.fitBounds(places.map(p => [p.lat, p.lon]), { padding: [40, 40] });
   } catch (e) {
-    $('status').textContent = 'Could not load options or places.';
+    $('status').textContent = 'The planner is unavailable. Try again shortly.';
     $('status').className = 'error';
   }
 }
@@ -724,7 +725,7 @@ async function loadBenchmarks() {
     const response = await fetch('/benchmarks');
     if (!response.ok) throw new Error('Benchmark summary unavailable');
     const data = await response.json();
-    status.textContent = `${data.runs} completed runs · 6 trip pairs · 10 seeds · C0–C4 and CC plus BFS baseline · mean ± sample standard deviation`;
+    status.textContent = `${data.runs} runs · 6 trips · 10 seeds · average ± variation`;
     body.replaceChildren();
     for (const row of data.results) {
       const tr = document.createElement('tr');
@@ -738,7 +739,7 @@ async function loadBenchmarks() {
       body.append(tr);
     }
   } catch (error) {
-    status.textContent = 'Could not load M6 results. Run python -m experiments.run_m6 from the repository root.';
+    status.textContent = 'Insights are unavailable right now.';
     body.replaceChildren();
   }
 }
@@ -844,15 +845,15 @@ function planCard(plan, index) {
     return `Fallback at ${fallback.at.name}: continue via ${alternate}.`;
   }).join(' ');
   const routeDetails = el('details', { className: 'route-details' },
-    el('summary', { textContent: 'Itinerary & details' }), badges, legs,
+    el('summary', { textContent: 'Trip details' }), badges, legs,
     el('div', { className: 'muted', textContent: reliabilityText }),
     el('div', { className: 'muted', textContent: fallbackText }),
     el('pre', { textContent: plan.explanation }));
   const card = el('article', { className: 'card', role: 'group', tabIndex: 0 },
-    el('h3', { textContent: `Option ${plan.rank}${index === 0 ? ' · Recommended' : ''} · ${plan.total_minutes.toFixed(0)} min · ${plan.fare.text}` }),
+    el('h3', { textContent: `${index === 0 ? 'Recommended' : `Alternative ${index + 1}`} · ${plan.total_minutes.toFixed(0)} min · ${plan.fare.text}` }),
     chips,
     el('div', { className: 'muted',
-      textContent: `${plan.transfers} transfer(s), ${plan.walk_minutes.toFixed(0)} min walking` }),
+      textContent: `${plan.transfers ? `${plan.transfers} ${plan.transfers === 1 ? 'transfer' : 'transfers'}` : 'Direct'} · ${plan.walk_minutes.toFixed(0)} min walk` }),
     routeDetails);
   card.addEventListener('click', () => selectPlan(index));
   card.addEventListener('keydown', event => {
@@ -868,12 +869,12 @@ function render(data) {
   $('plans_heading').textContent = 'Suggested routes';
   $('plan_count').textContent = `${data.plans.length} ${data.plans.length === 1 ? 'route' : 'routes'}`;
   const feasibleCount = data.considered - Object.values(data.rejected).reduce((sum, count) => sum + count, 0);
-  $('plans_subheading').textContent = `${feasibleCount} feasible candidate(s) found`;
+  $('plans_subheading').textContent = `${feasibleCount} ${feasibleCount === 1 ? 'route' : 'routes'} match your preferences`;
   $('metric_agents').textContent = '5';
   $('metric_messages').textContent = String(data.message_count);
   $('metric_rounds').textContent = String(data.sub_cfps);
   if (!data.plans.length) {
-    box.append(el('div', { className: 'note error', textContent: 'No feasible plan for these limits.' }));
+    box.append(el('div', { className: 'note error', textContent: 'No routes match these preferences.' }));
   }
   data.plans.forEach((plan, i) => box.append(planCard(plan, i)));
   latestPlans = data.plans;
@@ -904,14 +905,13 @@ function renderSimulation(state) {
     drawReplannedRoute(state.current_plan);
     lastRenderedReplanCount = state.replan_count;
   }
-  const details = `${state.status}; ${state.elapsed_min.toFixed(1)} min elapsed; ` +
-    `${state.current_node_name}; ${state.remaining_min.toFixed(1)} min estimated remaining; ` +
-    `fare Rs ${state.fare_low.toFixed(0)}–${state.fare_high.toFixed(0)}; ${state.weather}; ` +
-    `${state.event_count} event(s).`;
-  const replan = state.last_replan_reason ?
-    ` Replanned after ${state.last_replan_reason}; ${state.last_replan_message_count} agent message(s).` : '';
-  const rules = state.rule_triggers?.length ? ` Rules triggered: ${state.rule_triggers.join(', ')}.` : '';
-  $('simulation_status').textContent = (state.disruption_reason || details) + replan + rules;
+  const journeyState = state.status === 'in_progress' ? 'On the way' :
+    state.status === 'completed' ? 'Arrived' : 'Journey paused';
+  const details = `${journeyState} · ${state.current_node_name} · ${state.remaining_min.toFixed(0)} min left · ` +
+    `Rs ${state.fare_low.toFixed(0)}–${state.fare_high.toFixed(0)}`;
+  const replan = state.last_replan_reason ? ` · Route updated after ${state.last_replan_reason}` : '';
+  const rules = state.rule_triggers?.length ? ` · ${state.rule_triggers.join(', ')}` : '';
+  $('simulation_status').textContent = state.disruption_reason || details + replan + rules;
   $('simulation_step').disabled = state.status !== 'in_progress';
   $('simulation_inject').disabled = state.status === 'completed';
 }
@@ -919,7 +919,7 @@ function renderSimulation(state) {
 $('simulation_start').addEventListener('click', async () => {
   const plan = latestPlans[selectedPlanIndex];
   if (!plan) return;
-  $('simulation_status').textContent = 'Starting simulation...';
+  $('simulation_status').textContent = 'Starting journey…';
   try {
     const state = await simulationRequest('/simulate/start', {
       ...(lastPlanRequest || {}),
@@ -929,7 +929,7 @@ $('simulation_start').addEventListener('click', async () => {
     renderSimulation(state);
     document.querySelector('[data-tab="simulation-view"]').click();
   } catch (error) {
-    $('simulation_status').textContent = 'Simulation error: ' + error.message;
+    $('simulation_status').textContent = 'Could not start: ' + error.message;
   }
 });
 
@@ -938,7 +938,7 @@ $('simulation_step').addEventListener('click', async () => {
   try {
     renderSimulation(await simulationRequest(`/simulate/${activeSimulationId}/step`, { minutes: 1 }));
   } catch (error) {
-    $('simulation_status').textContent = 'Simulation error: ' + error.message;
+    $('simulation_status').textContent = 'Could not continue: ' + error.message;
   }
 });
 
@@ -954,7 +954,7 @@ $('simulation_inject').addEventListener('click', async () => {
   try {
     renderSimulation(await simulationRequest(`/simulate/${activeSimulationId}/event`, event));
   } catch (error) {
-    $('simulation_status').textContent = 'Simulation error: ' + error.message;
+    $('simulation_status').textContent = 'Could not apply that update: ' + error.message;
   }
 });
 
@@ -977,7 +977,7 @@ $('form').addEventListener('submit', async event => {
   showResultsPanel();
   $('go').disabled = true;
   $('status').className = 'muted';
-  $('status').textContent = 'Planning...';
+  $('status').textContent = 'Finding routes…';
   try {
     const response = await fetch('/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' },
                                             body: JSON.stringify(body) });
@@ -996,7 +996,7 @@ $('go').addEventListener('click', showResultsPanel);
 $('weather_refresh').addEventListener('click', async () => {
   const place = $('origin').value;
   if (!place) return;
-  $('weather_status').textContent = 'Loading live weather...';
+  $('weather_status').textContent = 'Checking live weather…';
   try {
     const response = await fetch(`/weather?place_id=${encodeURIComponent(place)}`);
     const data = await response.json();
@@ -1005,9 +1005,9 @@ $('weather_refresh').addEventListener('click', async () => {
     updateConditionSummary();
     if (lastPlanRequest) lastPlanRequest.weather = data.weather;
     $('weather_status').textContent =
-      `Open-Meteo · ${data.weather.replace('_', ' ')} · ${data.temperature_c}°C · ${data.observed_at}`;
+      `Live · ${data.weather.replace('_', ' ').replace(/^./, c => c.toUpperCase())} · ${Math.round(data.temperature_c)}°C`;
   } catch (error) {
-    $('weather_status').textContent = 'Weather unavailable: ' + error.message;
+    $('weather_status').textContent = 'Live weather is unavailable.';
   }
 });
 $('traffic_level').addEventListener('input', e => { $('traffic_text').textContent = Number(e.target.value).toFixed(1); });
